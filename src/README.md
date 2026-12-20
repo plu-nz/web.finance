@@ -1,0 +1,11 @@
+# Source
+
+- [App.tsx](App.tsx) implements the dashboard, Google OAuth and Picker flow, filters, and category editing UI.
+- [sheets.ts](sheets.ts) parses `classificado` and `ajustes` values and calls the Google Sheets REST API.
+- [locale.ts](locale.ts) contains localized product copy and system-language detection.
+- [locale-preference.ts](locale-preference.ts) reads and writes the shared PLUNZ locale cookie and local fallback.
+- [style.css](style.css) contains responsive Finance styles layered over the shared Tinta design system.
+- [main.tsx](main.tsx) mounts the SolidJS application.
+- [env.d.ts](env.d.ts) defines Vite environment and Google Identity Services browser types.
+
+Return to the [product overview](../README.md).
