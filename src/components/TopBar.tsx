@@ -1,9 +1,10 @@
 import { Show } from 'solid-js';
 import { Button, SelectField } from '@plunz/storybook';
+import { BankPicker } from './BankPicker';
 import type { Locale } from '../locale';
 import type { FinanceStore } from '../finance-store';
 
-/** Desktop shows every account action; the phone header is only the brand and a status dot. Phone actions live in Settings. */
+/** Desktop shows every account action; the phone header is the brand, the bank picker and a status dot. Phone actions live in Settings. */
 export function TopBar(props: { store: FinanceStore }) {
   const s = () => props.store;
   const status = () => s().connected() ? `${s().t('connectedTo')} ${s().spreadsheet()?.name}` : s().t('disconnected');
@@ -11,6 +12,7 @@ export function TopBar(props: { store: FinanceStore }) {
   return <Show when={!s().narrow()} fallback={
     <header class="topbar topbar-phone">
       {brand()}
+      <Show when={s().connected() && s().accounts().length}><BankPicker store={props.store} compact /></Show>
       <span class={`connection ${s().connected() ? 'is-connected' : ''}`} role="img" aria-label={status()}><i aria-hidden="true" /></span>
     </header>
   }>

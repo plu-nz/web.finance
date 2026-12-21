@@ -3,7 +3,8 @@ import { Card } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import type { Preset } from '../period';
 import { presets } from '../period';
-import { BankSelect, DateRange } from './Filters';
+import { BankPicker } from './BankPicker';
+import { DateRange } from './Filters';
 
 const labels = { '7d': 'preset7d', '30d': 'preset30d', month: 'presetMonth', lastMonth: 'presetLastMonth', '90d': 'preset90d', year: 'presetYear', all: 'presetAll' } as const satisfies Record<Preset, string>;
 
@@ -24,6 +25,6 @@ export function PhonePeriod(props: { store: FinanceStore }) {
 export function PeriodPanel(props: { store: FinanceStore }) {
   return <Card class="period-panel">
     <PeriodPills store={props.store} />
-    <div class="period-fields"><DateRange store={props.store} /><BankSelect store={props.store} /></div>
+    <div class="period-fields"><DateRange store={props.store} /><BankPicker store={props.store} /></div>
   </Card>;
 }

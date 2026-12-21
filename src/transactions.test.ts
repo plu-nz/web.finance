@@ -19,10 +19,12 @@ describe('filterTransactions', () => {
   });
   it('combines period, category and account filters', () => {
     expect(filterTransactions(rows, { ...emptyFilters, from: '2026-03-01', to: '2026-03-31', category: 'Renda' }, 'en').map((r) => r.id)).toEqual(['b']);
-    expect(filterTransactions(rows, { ...emptyFilters, account: 'Itaú' }, 'en').map((r) => r.id)).toEqual(['c']);
+    expect(filterTransactions(rows, { ...emptyFilters, accounts: ['Itaú'] }, 'en').map((r) => r.id)).toEqual(['c']);
+    expect(filterTransactions(rows, { ...emptyFilters, accounts: ['Itaú', 'Nubank'] }, 'en')).toEqual(rows);
+    expect(filterTransactions(rows, { ...emptyFilters, accounts: [] }, 'en')).toEqual(rows);
   });
   it('counts only the filters behind the filter sheet', () => {
-    expect(activeFilterCount({ ...emptyFilters, query: 'x', category: '', account: 'Nubank', preset: '', from: '2026-03-01' })).toBe(2);
+    expect(activeFilterCount({ ...emptyFilters, query: 'x', category: '', accounts: ['Nubank', 'Itaú'], preset: '', from: '2026-03-01' })).toBe(2);
     expect(activeFilterCount(emptyFilters)).toBe(0);
     expect(activeFilterCount(defaultFilters(new Date(2026, 2, 15)))).toBe(0);
   });

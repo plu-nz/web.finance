@@ -226,3 +226,12 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .period-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .period-fields .plz-field__label { font-size: 10px; }
 .period-fields .plz-field__input { min-height: 40px; font-size: 12px; }
+.bank-picker { display: grid; gap: 6px; min-width: 0; }
+.bank-picker-label { color: var(--muted); font-size: 13px; }
+.bank-picker-button { display: inline-flex; min-height: 44px; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.bank-picker-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bank-picker.is-compact { min-width: 0; flex: 0 1 auto; margin-inline: auto 4px; }
+.bank-picker.is-compact .bank-picker-button { max-width: 46vw; padding: 0 10px; font-size: 13px; }
+.bank-options { display: grid; margin: 0; padding: 0; list-style: none; }
+.bank-option { display: flex; min-height: 48px; align-items: center; gap: 12px; cursor: pointer; }
+.bank-option input { width: 20px; height: 20px; flex: none; accent-color: var(--orange); }

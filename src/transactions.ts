@@ -10,10 +10,10 @@ export const groups: Array<{ value: string; label: GroupKey }> = [
 ];
 
 export interface Draft { category: string; group: string }
-/** `preset` is '' while the From/To dates are a custom range. An empty `from` or `to` leaves that side open. */
-export interface Filters { query: string; category: string; account: string; preset: Preset | ''; from: string; to: string }
+/** `accounts` is the selected banks; empty means all banks. `preset` is '' while the From/To dates are a custom range. An empty `from` or `to` leaves that side open. */
+export interface Filters { query: string; category: string; accounts: string[]; preset: Preset | ''; from: string; to: string }
 /** No restriction at all; the app starts from `defaultFilters` instead. */
-export const emptyFilters: Filters = { query: '', category: '', account: '', preset: 'all', from: '', to: '' };
+export const emptyFilters: Filters = { query: '', category: '', accounts: [], preset: 'all', from: '', to: '' };
 export function defaultFilters(today: Date): Filters { return { ...emptyFilters, preset: defaultPreset, ...presetRange(defaultPreset, today) }; }
 const customRange = (filters: Filters) => filters.preset === '' && (filters.from !== '' || filters.to !== '');
 
@@ -30,13 +30,13 @@ export function filterTransactions(rows: Transaction[], filters: Filters, locale
   const term = filters.query.trim().toLocaleLowerCase(locale);
   return rows.filter((row) => inRange(row.date, filters.from, filters.to)
     && (!filters.category || row.category === filters.category)
-    && (!filters.account || row.account === filters.account)
+    && (filters.accounts.length === 0 || filters.accounts.includes(row.account))
     && (!term || `${row.description} ${row.account}`.toLocaleLowerCase(locale).includes(term)));
 }
 
 /** Filters behind the filter sheet that narrow the list: category, bank and a custom range (presets show in the pill row). */
 export function activeFilterCount(filters: Filters): number {
-  return [filters.category, filters.account].filter(Boolean).length + (customRange(filters) ? 1 : 0);
+  return (filters.category ? 1 : 0) + (filters.accounts.length ? 1 : 0) + (customRange(filters) ? 1 : 0);
 }
 
 export function summarize(rows: Transaction[], summary?: SummaryMap): { incoming: number; outgoing: number; balance: number } {

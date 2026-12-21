@@ -106,7 +106,12 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const day = (value: string) => formatDay(locale(), value);
   const monthName = (value: string) => formatMonth(locale(), value);
 
-  function setFilter(key: 'query' | 'category' | 'account', value: string) { setFilters((current) => ({ ...current, [key]: value })); }
+  function setFilter(key: 'query' | 'category', value: string) { setFilters((current) => ({ ...current, [key]: value })); }
+  /** Selects the banks to show; an empty list is all banks. */
+  function setAccounts(accounts: string[]) { setFilters((current) => ({ ...current, accounts })); }
+  function toggleAccount(account: string) {
+    setFilters((current) => ({ ...current, accounts: current.accounts.includes(account) ? current.accounts.filter((item) => item !== account) : [...current.accounts, account] }));
+  }
   function setPreset(preset: Preset) { setFilters((current) => ({ ...current, preset, ...presetRange(preset, new Date()) })); }
   /** Editing a date makes the range custom; emptying both dates is the same as "all". */
   function setRange(side: 'from' | 'to', value: string) {
@@ -117,7 +122,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   }
   /** Clears category, bank and a custom range. Presets are chosen in the pill row and stay. */
   function clearFilters() {
-    setFilters((current) => ({ ...current, category: '', account: '', ...(current.preset === '' ? { preset: 'all' as const, from: '', to: '' } : {}) }));
+    setFilters((current) => ({ ...current, category: '', accounts: [], ...(current.preset === '' ? { preset: 'all' as const, from: '', to: '' } : {}) }));
   }
   /** The active period as text, for example "22 Nov 2026 – 21 Dec 2026". */
   const periodText = () => {
@@ -439,7 +444,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
 
   return {
     ...i18n, number, count, date, day, monthName,
-    spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setPreset, setRange, periodText, clearFilters,
+    spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setAccounts, toggleAccount, setPreset, setRange, periodText, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
     connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, insights, page, loadMore,
     visibleRows, reviewOnly, setReviewOnly, reviewCount, rulesEnabled, selecting, startSelecting, selected, selectedRows, toggleSelected, selectAllShown, batchRule, saveBatch, sourceText, exportCsv,
