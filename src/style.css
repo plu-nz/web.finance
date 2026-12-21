@@ -63,11 +63,6 @@ button, input, select { font: inherit; }
 .privacy-note { display: flex; gap: 8px; margin-top: 14px; }
 .privacy-note span { color: var(--blue); }
 .setup-note { margin-top: 9px; color: var(--quiet); font-size: 10px; }
-.summary-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-bottom: 13px; }
-.summary-card { min-height: 120px; padding: 13px; }
-.summary-card p { margin: 0 0 9px; color: var(--muted); font-size: 11px; }
-.summary-card strong { display: block; overflow: hidden; font-size: clamp(16px,4vw,21px); font-variant-numeric: tabular-nums; letter-spacing: -.5px; text-overflow: ellipsis; white-space: nowrap; }
-.summary-card small { display: block; margin-top: 7px; color: var(--quiet); font-size: 9px; }
 .summary-mark { display: grid; width: 24px; height: 24px; float: right; place-items: center; font-size: 12px; }
 .income-mark { background: #a6e3a11a; color: var(--green); }
 .expense-mark { background: #f38ba81a; color: var(--red); }
@@ -139,15 +134,10 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .chip::after { position: absolute; inset: -4px; content: ""; }
 .load-more { display: grid; padding: 16px 0 4px; }
 .load-more .plz-button { min-height: 48px; }
-.summary-phone { display: grid; gap: 10px; margin-bottom: 12px; }
 .hero-card { padding: 18px; }
 .hero-card p { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
 .hero-card strong { display: block; overflow-wrap: anywhere; font-size: clamp(30px, 10vw, 40px); font-variant-numeric: tabular-nums; letter-spacing: -1px; line-height: 1.1; }
 .hero-card small { display: block; margin-top: 8px; color: var(--quiet); font-size: 12px; line-height: 1.4; }
-.summary-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
-.summary-row > div { min-width: 0; padding: 10px; border: 1px solid var(--border); background: var(--surface); }
-.summary-row dt { color: var(--muted); font-size: 12px; }
-.summary-row dd { margin: 4px 0 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .month-detail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 12px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .sheet-primary { min-height: 48px; }
 .sheet-secondary { min-height: 48px; }
@@ -209,9 +199,6 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
   .finance-app { padding-bottom: 0; }
   .topbar { min-height: 72px; padding-inline: max(24px,calc((100vw - 1050px)/2)); }
   .main-content { padding: 34px 24px 0; }
-  .summary-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
-  .summary-card { min-height: 136px; padding: 17px; }
-  .summary-card strong { font-size: 22px; }
   .setup-card { padding: 22px; }
   .setup-form { grid-template-columns: 1fr auto; align-items: center; }
   .remember-row { grid-column: 1; }

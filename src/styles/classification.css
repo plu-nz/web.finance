@@ -26,3 +26,6 @@
 .link-button { display: block; max-width: 170px; overflow: hidden; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--blue); font: inherit; font-size: 9px; text-align: left; text-decoration: underline; text-overflow: ellipsis; cursor: pointer; }
 .rule-toggle { margin-left: 6px; font-size: 9px; }
 .rule-toggle input { width: 14px; height: 14px; }
+/* Review count on the Transactions tab of the phone navigation. */
+.plz-bottomnav__item { position: relative; }
+.nav-badge { position: absolute; top: 4px; left: calc(50% + 4px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--orange); color: #111; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }

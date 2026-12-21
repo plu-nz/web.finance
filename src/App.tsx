@@ -1,4 +1,4 @@
-import { Match, Show, Switch } from 'solid-js';
+import { Match, Show, Switch, createEffect } from 'solid-js';
 import { BottomNav, Button, Card } from '@plunz/storybook';
 import { useLocale } from './locale';
 import { createFinanceStore, type FinanceStore, type Tab } from './finance-store';
@@ -34,10 +34,23 @@ export default function App() {
   const phoneTitle = () => store.tab() === 'overview' ? t('title') : store.tab() === 'transactions' ? t('activity') : store.tab() === 'planning' ? t('planning') : t('settings');
   const navItems = () => [
     { value: 'overview', icon: 'products' as const, label: t('overview') },
-    { value: 'transactions', icon: 'move' as const, label: `${t('transactions')}${store.reviewCount() ? ` (${store.reviewCount()})` : ''}` },
+    { value: 'transactions', icon: 'move' as const, label: t('transactions') },
     { value: 'planning', icon: 'history' as const, label: t('planning') },
-    { value: 'settings', icon: 'settings' as const, label: t('settings') },
+    { value: 'settings', icon: 'settings' as const, label: t('navSettings') },
   ];
+  // The four phone tabs share 320px, so the review count is a small badge on the icon instead of text in the label.
+  // The storybook nav takes plain strings, so the badge is added to the rendered item.
+  createEffect(() => [store.narrow(), store.reviewCount(), store.locale()] as const, ([narrow, count]) => {
+    const item = narrow ? document.querySelectorAll<HTMLElement>('.plz-bottomnav__item')[1] : undefined;
+    if (!item) return;
+    item.querySelector('.nav-badge')?.remove();
+    item.removeAttribute('aria-label');
+    if (!count) return;
+    const badge = document.createElement('span');
+    badge.className = 'nav-badge'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = count > 99 ? '99+' : String(count);
+    item.append(badge);
+    item.setAttribute('aria-label', `${t('transactions')}, ${count} ${t('toReview').toLowerCase()}`);
+  });
   const notice = () => <Show when={store.notice()}>
     <div class={`notice notice-${store.noticeKind()}`} role={store.noticeKind() === 'error' ? 'alert' : 'status'}>
       <span>{store.notice()}</span>
