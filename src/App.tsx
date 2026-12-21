@@ -187,9 +187,14 @@ export default function App() {
     const appId = import.meta.env.VITE_GOOGLE_APP_ID;
     if (!clientId || !apiKey || !appId) { showNotice(t('configMissing'), 'error'); return; }
     if (!window.gapi) { showNotice(t('pickerMissing'), 'error'); return; }
+    const reportPickerError = (error: unknown) => {
+      const detail = error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown error';
+      console.error('[Finance] Google Picker failed:', detail.replaceAll(apiKey, '[API key]').replaceAll(currentToken.value, '[access token]'));
+      showNotice(t('pickerError'), 'error');
+    };
     try {
       window.gapi.load('picker', () => {
-        const pickerApi = window.gapi?.picker;
+        const pickerApi = window.google?.picker;
         if (!pickerApi) { showNotice(t('pickerMissing'), 'error'); return; }
         try {
           const view = new pickerApi.DocsView(pickerApi.ViewId.SPREADSHEETS);
@@ -199,6 +204,7 @@ export default function App() {
             .setOAuthToken(currentToken.value)
             .setDeveloperKey(apiKey)
             .setAppId(appId)
+            .setOrigin(window.location.origin)
             .setCallback((result) => {
               if (result.action !== pickerApi.Action.PICKED || !result.docs?.[0]) return;
               const selection = { id: result.docs[0].id, name: result.docs[0].name || 'Google Sheet' };
@@ -210,9 +216,9 @@ export default function App() {
             })
             .build()
             .setVisible(true);
-        } catch { showNotice(t('pickerError'), 'error'); }
+        } catch (error) { reportPickerError(error); }
       });
-    } catch { showNotice(t('pickerError'), 'error'); }
+    } catch (error) { reportPickerError(error); }
   }
 
   async function choose() {

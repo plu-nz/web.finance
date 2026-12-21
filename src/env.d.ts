@@ -36,10 +36,8 @@ interface Window {
         revoke(token: string, callback?: () => void): void;
       };
     };
-  };
-  gapi?: {
-    load(api: string, callback: () => void): void;
-    picker: {
+    // Defined by gapi.load('picker'); gapi.picker only exposes an internal loader.
+    picker?: {
       Action: { PICKED: string; CANCEL: string };
       ViewId: { SPREADSHEETS: string };
       DocsView: new (viewId?: string) => { setMimeTypes(mimeTypes: string): unknown };
@@ -48,12 +46,16 @@ interface Window {
       };
     };
   };
+  gapi?: {
+    load(api: string, callback: () => void): void;
+  };
 }
 
 interface GooglePickerBuilder {
   setOAuthToken(token: string): GooglePickerBuilder;
   setDeveloperKey(key: string): GooglePickerBuilder;
   setAppId(id: string): GooglePickerBuilder;
+  setOrigin(origin: string): GooglePickerBuilder;
   setCallback(callback: (data: { action: string; docs?: Array<{ id: string; name?: string }> }) => void): GooglePickerBuilder;
   build(): { setVisible(visible: boolean): void };
 }
