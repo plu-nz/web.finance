@@ -9,7 +9,7 @@ Read this file and `README.md` before changing the product. For shared behavior,
 - `src/locale.ts` and `src/locale-preference.ts` own English, Portuguese, Spanish, system-language selection, and the shared PLUNZ locale cookie.
 - `src/style.css` contains responsive product styles layered over the pinned `@plunz/storybook` styles.
 - `public/` contains product icons. Vite generates the PWA manifest and service worker.
-- Google OAuth runs in the browser with Google Identity Services. Google Picker selects the spreadsheet, with the `drive.file` scope limited to that selected file. The access token and financial rows stay in memory and are cleared on disconnect or expiry. Do not persist, log, or service-worker-cache tokens or spreadsheet values.
+- Google OAuth runs in the browser with Google Identity Services. Google Picker selects the spreadsheet, with the `drive.file` scope limited to that selected file. Financial rows stay in memory only and are never persisted. The access token is kept in memory and in this tab's `sessionStorage` (`src/session.ts`) until it expires (at most one hour), and is removed on disconnect, expiry, or forgetting the spreadsheet. Never put the token in `localStorage`, log it, or service-worker-cache tokens or spreadsheet values.
 
 ## Conventions and dependencies
 
