@@ -53,8 +53,27 @@ describe('projectInstallments', () => {
     const row = tx('2026-11-28', 'Sofá', -250, 2, 4, { billDue: '2026-12-10' });
     const report = projectInstallments([row], today);
     expect(report.months).toEqual([
+      { month: '2026-12', total: 250, cards: [{ card: 'Visa 1234', total: 250, due: '2026-12-10' }] },
       { month: '2027-01', total: 250, cards: [{ card: 'Visa 1234', total: 250, due: '2027-01-10' }] },
       { month: '2027-02', total: 250, cards: [{ card: 'Visa 1234', total: 250, due: '2027-02-10' }] },
     ]);
+  });
+  it('sums open card bills per card and month, counting an installment parcela once', () => {
+    const rows = [
+      tx('2026-11-28', 'Sofá', -250, 2, 4, { billDue: '2026-12-10' }),
+      tx('2026-11-20', 'Mercado', -80, 1, 1, { billDue: '2026-12-10' }),
+      tx('2026-11-21', 'Posto', -60, 1, 1, { billDue: '2026-12-10', accountId: 'c2', accountLabel: 'Master', cardFinal: '9999' }),
+      tx('2026-11-25', 'Café', -10, 1, 1, { billDue: '2026-11-05' }),
+    ].map((row) => row.installment?.total === 1 ? { ...row, installment: undefined } : row);
+    const report = projectInstallments(rows, today);
+    const [december, january] = report.months;
+    expect(december).toMatchObject({ month: '2026-12', total: 390 });
+    expect(december.cards).toEqual([{ card: 'Visa 1234', total: 330, due: '2026-12-10' }, { card: 'Master 9999', total: 60, due: '2026-12-10' }]);
+    // The sofa parcela 2 is in December only; parcela 3 is January's. The bill due before today is ignored.
+    expect(january).toMatchObject({ month: '2027-01', total: 250 });
+    expect(report.months).toHaveLength(3);
+  });
+  it('estimates no open bill without a due date', () => {
+    expect(projectInstallments([tx('2026-11-20', 'Mercado', -80, 1, 1, { installment: undefined })], today).months).toEqual([]);
   });
 });

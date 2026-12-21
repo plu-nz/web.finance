@@ -27,7 +27,7 @@ export function cardLabel(row: Transaction): string {
 }
 
 /**
- * Installment purchases still being paid, and what they add to each coming month. Rows of one purchase share a
+ * Installment purchases still being paid, and what they add to each coming month, plus the card bills already open. Rows of one purchase share a
  * description, installment count and card, and have consecutive installment numbers; only the newest one counts, so
  * a purchase is never added twice. When the newest row has a bill due date, the projection follows the due dates. The current month is included (its installment may not be in the sheet yet);
  * months already past are not projected.
@@ -41,7 +41,21 @@ export function projectInstallments(rows: Transaction[], today: Date, summary?: 
   }
   const current = `${String(today.getFullYear()).padStart(4, '0')}-${String(today.getMonth() + 1).padStart(2, '0')}`;
   const purchases: Purchase[] = [];
+  const todayIso = `${current}-${String(today.getDate()).padStart(2, '0')}`;
   const perMonth = new Map<string, Map<string, { total: number; due?: string }>>();
+  function bucket(month: string, card: string, amount: number, due?: string) {
+    const cards = perMonth.get(month) ?? new Map<string, { total: number; due?: string }>();
+    const entry = cards.get(card) ?? { total: 0 };
+    entry.total += amount;
+    if (due && (!entry.due || due < entry.due)) entry.due = due;
+    cards.set(card, entry);
+    perMonth.set(month, cards);
+  }
+  // Open card bills: every card purchase whose bill is due today or later, an installment's current parcela included.
+  // That parcela is counted here once; the projection below starts at the next one.
+  for (const row of rows) {
+    if (row.billDue && row.billDue >= todayIso && isSpending(row, summary)) bucket(row.billDue.slice(0, 7), cardLabel(row), Math.abs(row.amount), row.billDue);
+  }
   for (const members of groups.values()) {
     // Split into chains of consecutive installment numbers, so two identical purchases are not merged.
     const chains: Transaction[][] = [];
@@ -61,12 +75,7 @@ export function projectInstallments(rows: Transaction[], today: Date, summary?: 
         const month = (due ?? addMonths(`${last.date.slice(0, 7)}-01`, step)).slice(0, 7);
         if (month < current) continue;
         nextMonth ||= month;
-        const cards = perMonth.get(month) ?? new Map<string, { total: number; due?: string }>();
-        const entry = cards.get(card) ?? { total: 0 };
-        entry.total += amount;
-        if (due && (!entry.due || due < entry.due)) entry.due = due;
-        cards.set(card, entry);
-        perMonth.set(month, cards);
+        bucket(month, card, amount, due);
       }
       if (nextMonth) purchases.push({ description: last.description, card, number, total, remaining: total - number, amount, lastDate: last.date, nextMonth });
     }

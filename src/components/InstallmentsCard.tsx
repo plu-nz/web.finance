@@ -15,7 +15,7 @@ export function InstallmentsCard(props: { store: FinanceStore; rows: Transaction
   return <Show when={supported()}>
     <Card class="planning-card" id="installments">
       <div class="section-title"><div><p class="eyebrow">{s().t('planningEyebrow')}</p><h2>{s().t('installments')}</h2></div><span class="count-pill">{report().purchases.length}</span></div>
-      <Show when={report().purchases.length} fallback={<p class="plan-empty">{s().t('installmentsEmpty')}</p>}>
+      <Show when={report().purchases.length || report().months.length} fallback={<p class="plan-empty">{s().t('installmentsEmpty')}</p>}>
         <p class="plan-hint">{s().t('installmentsHint')}</p>
         <h3 class="plan-subtitle">{s().t('installmentsMonths')}</h3>
         <ul class="plan-list">
@@ -25,7 +25,7 @@ export function InstallmentsCard(props: { store: FinanceStore; rows: Transaction
             <span class="plan-meta"><For each={month.cards}>{(card, index) => <>{index() > 0 ? ' · ' : ''}{card.card} {s().number(card.total)}{card.due ? ` (${s().t('installmentsDue')} ${s().date(card.due)})` : ''}</>}</For></span>
           </li>}</For>
         </ul>
-        <h3 class="plan-subtitle">{s().t('installmentsPurchases')}</h3>
+        <Show when={report().purchases.length}><h3 class="plan-subtitle">{s().t('installmentsPurchases')}</h3></Show>
         <ul class="plan-list">
           <For each={report().purchases}>{(item) => <li class="plan-item">
             <span class="plan-main"><strong>{item.description}</strong>
@@ -33,7 +33,7 @@ export function InstallmentsCard(props: { store: FinanceStore; rows: Transaction
             <span class="plan-amount"><strong>{s().number(item.amount)}</strong></span>
           </li>}</For>
         </ul>
-        <dl class="plan-totals"><div><dt>{s().t('installmentsRemaining')}</dt><dd>{s().number(report().remaining)}</dd></div></dl>
+        <Show when={report().purchases.length}><dl class="plan-totals"><div><dt>{s().t('installmentsRemaining')}</dt><dd>{s().number(report().remaining)}</dd></div></dl></Show>
       </Show>
     </Card>
   </Show>;
