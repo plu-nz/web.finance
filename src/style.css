@@ -15,19 +15,20 @@
   --blue: #89b4fa;
   --orange: #fab387;
   --touch: 44px;
+  --nav-height: 56px;
+  --header-height: 56px;
   background: var(--bg);
   color: var(--text);
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 body { min-width: 320px; margin: 0; background: var(--bg); }
 button, input, select { font: inherit; }
-.finance-app { min-height: 100vh; padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+.finance-app { min-height: 100vh; padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 16px); }
 .skip-link { position: fixed; z-index: 10; top: 8px; left: 8px; padding: 12px 16px; transform: translateY(-150%); background: var(--green); color: #111; }
 .skip-link:focus { transform: translateY(0); }
 .topbar { flex-wrap: wrap; position: sticky; z-index: 5; top: 0; display: flex; min-height: 65px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px; border-bottom: 1px solid var(--border); background: #111e; backdrop-filter: blur(16px); }
 .brand { display: inline-flex; min-width: max-content; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-size: 16px; font-weight: 750; letter-spacing: -.45px; }
-.brand-mark { display: grid; width: 36px; height: 36px; place-items: center; background: var(--surface-soft); color: var(--green); font-size: 18px; font-weight: 800; }
+.brand-mark { display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; background: var(--surface-soft); color: var(--green); font-size: 18px; font-weight: 800; }
 .brand-mark span { color: var(--orange); }
 .topbar-actions { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .connection { display: flex; min-width: 0; overflow-wrap: anywhere; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }
@@ -110,9 +111,8 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .more-row { padding: 12px; color: var(--quiet); font-size: 10px; }
 .table-footer { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0 1px; color: var(--quiet); font-size: 9px; }
 .table-footer span:last-child { text-align: right; }
-.mobile-nav { position: fixed; z-index: 6; right: 0; bottom: 0; left: 0; display: flex; min-height: calc(60px + env(safe-area-inset-bottom)); justify-content: space-around; padding: 5px 10px env(safe-area-inset-bottom); border-top: 1px solid var(--border); background: #151515ed; backdrop-filter: blur(14px); }
-.mobile-nav a { display: flex; min-width: 82px; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); font-size: 9px; text-decoration: none; }
-.mobile-nav a span { font-size: 16px; }
+.mobile-nav { position: fixed; z-index: 6; right: 0; bottom: 0; left: 0; display: flex; min-height: calc(var(--nav-height) + env(safe-area-inset-bottom)); padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); border-top: 1px solid var(--border); background: #151515f2; backdrop-filter: blur(14px); }
+.mobile-nav button { display: flex; min-width: var(--touch); min-height: var(--nav-height); flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
 .mobile-nav .nav-active { color: var(--green); }
 .site-footer { width: min(1100px,100%); margin: 0 auto; padding: 8px 14px 20px; color: var(--quiet); font-size: 9px; line-height: 1.5; }
 .site-footer span { padding: 0 4px; color: var(--orange); }
@@ -136,9 +136,24 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 @media (max-width: 649px) {
-  /* The wrapped header is tall on phones, so let it scroll away instead of covering content. */
-  .topbar { position: static; }
-  .filters .plz-field:nth-child(4) { grid-column: 1/-1; }
+  .topbar-phone { min-height: calc(var(--header-height) + env(safe-area-inset-top)); flex-wrap: nowrap; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+  .topbar-phone .connection { width: var(--touch); height: var(--touch); flex: none; justify-content: center; }
+  .topbar-phone .connection i { width: 10px; height: 10px; }
+  .main-content { padding-top: 16px; }
+  .page-heading { margin: 0 0 14px; }
+  .main-content.is-setup { display: flex; min-height: calc(100dvh - var(--header-height) - var(--nav-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px); flex-direction: column; }
+  .is-setup .setup-card { margin-top: auto; }
+  .notice { position: fixed; z-index: 7; right: 12px; bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px); left: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px #000a; }
+  .notice-dismiss { display: grid; width: var(--touch); height: var(--touch); flex: none; place-items: center; margin: -8px -10px -8px 0; border: 0; background: transparent; color: inherit; font-size: 22px; cursor: pointer; }
+  .settings { display: grid; gap: 12px; }
+  .settings-card { display: grid; gap: 14px; }
+  .settings-sheet { display: grid; gap: 3px; margin: 0; color: var(--muted); font-size: 12px; }
+  .settings-sheet strong { overflow-wrap: anywhere; color: var(--text); font-size: 15px; }
+  .settings-updated { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; color: var(--muted); font-size: 12px; }
+  .settings-actions { display: grid; gap: 8px; }
+  .settings-actions .plz-button, .settings-updated .plz-button, .setup-card .selected-sheet .plz-button { min-height: var(--touch); }
+  .settings-actions .plz-button { width: 100%; }
+  .settings .plz-field__input { min-height: var(--touch); }
 }
 
 @media (min-width: 650px) {

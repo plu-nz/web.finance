@@ -8,6 +8,8 @@ import { formatCount, formatDate, formatMonth, formatNumber, formatTime } from '
 export interface TokenState { value: string; expiresAt: number }
 export interface SpreadsheetSelection { id: string; name: string }
 export type NoticeKind = 'error' | 'success' | 'info';
+/** Phone destinations. The desktop layout shows overview and transactions together. */
+export type Tab = 'overview' | 'transactions' | 'settings';
 
 const sheetStorageKey = 'plunz.finance.spreadsheet';
 // Non-secret marker that this browser already granted access, so GIS can reuse the grant without a consent prompt.
@@ -54,7 +56,9 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const [notice, setNotice] = createSignal('');
   const [noticeKind, setNoticeKind] = createSignal<NoticeKind>('info');
   const [lastUpdated, setLastUpdated] = createSignal('');
-  const [narrow, setNarrow] = createSignal(false);
+  // Read synchronously so a phone never renders the desktop layout first.
+  const [narrow, setNarrow] = createSignal(window.matchMedia(narrowQuery).matches);
+  const [tab, setTab] = createSignal<Tab>('overview');
   const [confirmOpen, setConfirmOpen] = createSignal(false);
   let confirmResolve: ((accepted: boolean) => void) | null = null;
   let pendingToken: Promise<TokenState> | null = null;
@@ -77,7 +81,13 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   function setFilter(key: keyof Filters, value: string) { setFilters((current) => ({ ...current, [key]: value })); }
   function clearFilters() { setFilters((current) => ({ ...emptyFilters, query: current.query })); }
 
-  function showNotice(text: string, kind: NoticeKind = 'info') { setNotice(text); setNoticeKind(kind); }
+  let noticeTimer = 0;
+  function showNotice(text: string, kind: NoticeKind = 'info') {
+    window.clearTimeout(noticeTimer);
+    setNotice(text); setNoticeKind(kind);
+    // Confirmations fade away; errors and information stay until dismissed or replaced.
+    if (kind === 'success') noticeTimer = window.setTimeout(() => setNotice(''), 6_000);
+  }
   function dismissNotice() { setNotice(''); }
   /** Single entry point for token changes so sessionStorage always matches the in-memory token. */
   function storeToken(next: TokenState | null) {
@@ -296,7 +306,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   return {
     ...i18n, number, count, date, monthName,
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, clearFilters,
-    busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, confirmOpen,
+    busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
     connected, accounts, categories, months, filtered, totals, chart,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, answerConfirm,
   };

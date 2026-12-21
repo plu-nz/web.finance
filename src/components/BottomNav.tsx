@@ -1,21 +1,22 @@
-import { createSignal, onSettled } from 'solid-js';
-import type { FinanceStore } from '../finance-store';
+import { For } from 'solid-js';
+import { Icon, type IconName } from '@plunz/storybook';
+import type { FinanceStore, Tab } from '../finance-store';
 
-/** Phone navigation: anchor links with a scroll-spy for the current section. */
+const items: Array<{ tab: Tab; icon: IconName; label: 'overview' | 'transactions' | 'settings' }> = [
+  { tab: 'overview', icon: 'products', label: 'overview' },
+  { tab: 'transactions', icon: 'move', label: 'transactions' },
+  { tab: 'settings', icon: 'settings', label: 'settings' },
+];
+
+/** Phone navigation: three destinations switched by state. The current one carries aria-current="page". */
 export function BottomNav(props: { store: FinanceStore }) {
-  const t = (key: Parameters<FinanceStore['t']>[0]) => props.store.t(key);
-  const [active, setActive] = createSignal<'overview' | 'transactions'>('overview');
-  onSettled(() => {
-    const scroll = () => {
-      const section = document.getElementById('transactions');
-      setActive(section && section.getBoundingClientRect().top < window.innerHeight * 0.5 ? 'transactions' : 'overview');
-    };
-    scroll();
-    window.addEventListener('scroll', scroll, { passive: true });
-    return () => window.removeEventListener('scroll', scroll);
-  });
-  return <nav class="mobile-nav" aria-label={t('navigation')}>
-    <a href="#overview" class={active() === 'overview' ? 'nav-active' : ''} aria-current={active() === 'overview' ? 'location' : undefined} onClick={() => setActive('overview')}><span aria-hidden="true">◫</span>{t('overview')}</a>
-    <a href="#transactions" class={active() === 'transactions' ? 'nav-active' : ''} aria-current={active() === 'transactions' ? 'location' : undefined} onClick={() => setActive('transactions')}><span aria-hidden="true">⇄</span>{t('transactions')}</a>
+  const s = () => props.store;
+  return <nav class="mobile-nav" aria-label={s().t('navigation')}>
+    <For each={items}>{(item) =>
+      <button type="button" class={s().tab() === item.tab ? 'nav-active' : ''} aria-current={s().tab() === item.tab ? 'page' : undefined}
+        onClick={() => { s().setTab(item.tab); window.scrollTo(0, 0); }}>
+        <Icon name={item.icon} size={22} />{s().t(item.label)}
+      </button>
+    }</For>
   </nav>;
 }
