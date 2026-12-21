@@ -135,8 +135,9 @@ export default function App() {
     showNotice(t(kind === 'client' ? 'clientMissing' : kind === 'popup' ? 'oauthClosed' : 'oauthError'), 'error');
   }
   /** Returns a usable token, trying one silent re-request when the current one is about to expire. */
-  async function freshToken(): Promise<TokenState | null> {
-    const current = token();
+  async function freshToken(known?: TokenState): Promise<TokenState | null> {
+    // Signal writes flush lazily, so callers that just received a token pass it in.
+    const current = known ?? token();
     if (!current) return null;
     if (current.expiresAt - Date.now() > 60_000) return current;
     if (silentFailedFor !== current.value) {
@@ -145,8 +146,8 @@ export default function App() {
     return current.expiresAt > Date.now() + 5_000 ? current : null;
   }
   /** Runs a Sheets call with a fresh token, retrying once with a silent token after an HTTP 401. */
-  async function authed<T>(run: (settings: SheetSettings) => Promise<T>, spreadsheetId = spreadsheet()?.id): Promise<T> {
-    const current = await freshToken();
+  async function authed<T>(run: (settings: SheetSettings) => Promise<T>, spreadsheetId = spreadsheet()?.id, known?: TokenState): Promise<T> {
+    const current = await freshToken(known);
     if (!current || !spreadsheetId) throw new SheetsError('AUTH');
     try {
       return await run({ spreadsheetId, accessToken: current.value });
@@ -172,7 +173,7 @@ export default function App() {
     if (!spreadsheetId) { openPicker(currentToken); return; }
     setBusy(true); setNotice('');
     try {
-      const rows = await authed((current) => readTransactions(current), spreadsheetId);
+      const rows = await authed((current) => readTransactions(current), spreadsheetId, currentToken);
       if (!token()) return;
       setTransactions(rows.sort((a, b) => b.date.localeCompare(a.date)));
       setLastUpdated(new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(new Date()));
@@ -348,11 +349,11 @@ export default function App() {
           <div class="chart" aria-hidden="true">
             <For each={chart()}>{(item) => <div class="month-column"><div class="bars"><span class="bar bar-income" style={{ height: `${item.income ? Math.max(5, item.income / item.max * 100) : 0}%` }} title={`${t('entries')}: ${number(item.income)}`} /><span class="bar bar-expense" style={{ height: `${item.expense ? Math.max(5, item.expense / item.max * 100) : 0}%` }} title={`${t('expenses')}: ${number(item.expense)}`} /></div><span class="month-label">{monthName(item.month)}</span></div>}</For>
           </div>
-          <table class="visually-hidden">
+          <div class="visually-hidden"><table>
             <caption>{t('monthly')}</caption>
             <thead><tr><th scope="col">{t('monthColumn')}</th><th scope="col">{t('entries')}</th><th scope="col">{t('expenses')}</th></tr></thead>
             <tbody><For each={chart()}>{(item) => <tr><th scope="row">{monthName(item.month)}</th><td>{number(item.income)}</td><td>{number(item.expense)}</td></tr>}</For></tbody>
-          </table>
+          </table></div>
         </Show>
       </Card>
 
