@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { formatCount, formatDate, formatMonth, formatNumber } from './format';
+
+describe('formatters', () => {
+  it('formats numbers with two decimals in the locale', () => {
+    expect(formatNumber('en', 1234.5)).toBe('1,234.50');
+    expect(formatNumber('pt', 1234.5)).toBe('1.234,50');
+    expect(formatCount('en', 1200)).toBe('1,200');
+  });
+  it('never shows a currency symbol', () => {
+    expect(formatNumber('pt', 10)).not.toMatch(/R\$|\$|€/);
+  });
+  it('formats dates in UTC and falls back to a dash', () => {
+    expect(formatDate('en', '2026-03-10')).toBe('Mar 10, 2026');
+    expect(formatDate('en', '')).toBe('—');
+    expect(formatDate('en', 'nope')).toBe('—');
+  });
+  it('formats months and keeps unparsable values', () => {
+    expect(formatMonth('en', '2026-03')).toBe('Mar 26');
+    expect(formatMonth('en', 'x')).toBe('x');
+  });
+});

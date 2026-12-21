@@ -1,0 +1,19 @@
+/** Locale-aware formatters. They take the locale so callers stay reactive and the functions stay pure. */
+export function formatNumber(locale: string, value: number): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+}
+export function formatCount(locale: string, value: number): string {
+  return new Intl.NumberFormat(locale).format(value);
+}
+export function formatDate(locale: string, value: string): string {
+  if (!value) return '—';
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? '—' : new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(parsed);
+}
+export function formatMonth(locale: string, value: string): string {
+  const parsed = new Date(`${value}-01T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(parsed);
+}
+export function formatTime(locale: string, value: Date): string {
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(value);
+}

@@ -1,0 +1,304 @@
+import { createMemo, createSignal, onSettled } from 'solid-js';
+import type { useLocale } from './locale';
+import { clearSession, restoreSession, saveSession } from './session';
+import { SheetsError, createAdjustmentsSheet, readTransactions, saveAdjustment, type SheetSettings, type Transaction } from './sheets';
+import { emptyFilters, filterTransactions, distinct, monthlySeries, summarize, type Draft, type Filters } from './transactions';
+import { formatCount, formatDate, formatMonth, formatNumber, formatTime } from './format';
+
+export interface TokenState { value: string; expiresAt: number }
+export interface SpreadsheetSelection { id: string; name: string }
+export type NoticeKind = 'error' | 'success' | 'info';
+
+const sheetStorageKey = 'plunz.finance.spreadsheet';
+// Non-secret marker that this browser already granted access, so GIS can reuse the grant without a consent prompt.
+const grantStorageKey = 'plunz.finance.granted';
+/** Phones and narrow windows get the touch layout; keep in sync with the media queries in style.css. */
+export const narrowQuery = '(max-width: 649px)';
+
+type TokenFailure = 'client' | 'popup' | 'oauth';
+class TokenRequestError extends Error {
+  readonly kind: TokenFailure;
+  constructor(kind: TokenFailure) { super(kind); this.kind = kind; }
+}
+export function hasGrant(): boolean {
+  try { return localStorage.getItem(grantStorageKey) === '1'; } catch { return false; }
+}
+function markGrant(granted: boolean) {
+  try { if (granted) localStorage.setItem(grantStorageKey, '1'); else localStorage.removeItem(grantStorageKey); } catch { /* Storage is optional. */ }
+}
+
+function initialSpreadsheet(): SpreadsheetSelection | null {
+  try {
+    const stored = localStorage.getItem(sheetStorageKey);
+    if (!stored) return null;
+    const selection = JSON.parse(stored) as Partial<SpreadsheetSelection>;
+    return typeof selection.id === 'string' && typeof selection.name === 'string' ? { id: selection.id, name: selection.name } : null;
+  } catch { return null; }
+}
+
+/**
+ * Owns the Google session, Sheets access, transactions, filters and drafts.
+ * The access token lives in memory and sessionStorage only; transactions and drafts are never persisted.
+ * Create it once inside the App component.
+ */
+export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
+  const { locale, t } = i18n;
+  const [spreadsheet, setSpreadsheet] = createSignal<SpreadsheetSelection | null>(initialSpreadsheet());
+  const [rememberSheet, setRememberSheet] = createSignal(true);
+  const [token, setToken] = createSignal<TokenState | null>(restoreSession());
+  const [transactions, setTransactions] = createSignal<Transaction[]>([]);
+  const [filters, setFilters] = createSignal<Filters>(emptyFilters);
+  const [busy, setBusy] = createSignal(false);
+  const [savingId, setSavingId] = createSignal('');
+  const [drafts, setDrafts] = createSignal<Record<string, Draft>>({});
+  const [notice, setNotice] = createSignal('');
+  const [noticeKind, setNoticeKind] = createSignal<NoticeKind>('info');
+  const [lastUpdated, setLastUpdated] = createSignal('');
+  const [narrow, setNarrow] = createSignal(false);
+  const [confirmOpen, setConfirmOpen] = createSignal(false);
+  let confirmResolve: ((accepted: boolean) => void) | null = null;
+  let pendingToken: Promise<TokenState> | null = null;
+  let silentFailedFor = '';
+
+  const connected = () => token() !== null && spreadsheet() !== null;
+  const settings = () => token() && spreadsheet() ? { spreadsheetId: spreadsheet()!.id, accessToken: token()!.value } : null;
+  const accounts = createMemo(() => distinct(transactions(), 'account'));
+  const categories = createMemo(() => distinct(transactions(), 'category'));
+  const months = createMemo(() => distinct(transactions(), 'month').reverse());
+  const filtered = createMemo(() => filterTransactions(transactions(), filters(), locale()));
+  const totals = createMemo(() => summarize(filtered()));
+  const chart = createMemo(() => monthlySeries(filtered()));
+
+  const number = (value: number) => formatNumber(locale(), value);
+  const count = (value: number) => formatCount(locale(), value);
+  const date = (value: string) => formatDate(locale(), value);
+  const monthName = (value: string) => formatMonth(locale(), value);
+
+  function setFilter(key: keyof Filters, value: string) { setFilters((current) => ({ ...current, [key]: value })); }
+  function clearFilters() { setFilters((current) => ({ ...emptyFilters, query: current.query })); }
+
+  function showNotice(text: string, kind: NoticeKind = 'info') { setNotice(text); setNoticeKind(kind); }
+  function dismissNotice() { setNotice(''); }
+  /** Single entry point for token changes so sessionStorage always matches the in-memory token. */
+  function storeToken(next: TokenState | null) {
+    setToken(next);
+    if (next) saveSession(next); else clearSession();
+  }
+  function clearFinanceData() {
+    storeToken(null); setTransactions([]); setDrafts({}); setLastUpdated('');
+  }
+  function authExpired() {
+    clearFinanceData(); showNotice(t('authExpired'), 'error');
+  }
+
+  function requestToken(prompt: '' | 'consent'): Promise<TokenState> {
+    if (pendingToken) return pendingToken;
+    const request = new Promise<TokenState>((resolve, reject) => {
+      const oauth = window.google?.accounts?.oauth2;
+      if (!oauth) { reject(new TokenRequestError('client')); return; }
+      const client = oauth.initTokenClient({
+        client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: (response) => {
+          if (response.error || !response.access_token) { reject(new TokenRequestError('oauth')); return; }
+          markGrant(true);
+          resolve({ value: response.access_token, expiresAt: Date.now() + response.expires_in * 1000 });
+        },
+        error_callback: (error) => reject(new TokenRequestError(error.type === 'popup_closed' || error.type === 'popup_failed_to_open' ? 'popup' : 'oauth')),
+      });
+      client.requestAccessToken({ prompt });
+    });
+    pendingToken = request.finally(() => { pendingToken = null; });
+    return pendingToken;
+  }
+  function tokenFailure(error: unknown) {
+    const kind = error instanceof TokenRequestError ? error.kind : 'oauth';
+    showNotice(t(kind === 'client' ? 'clientMissing' : kind === 'popup' ? 'oauthClosed' : 'oauthError'), 'error');
+  }
+  /** Returns a usable token, trying one silent re-request when the current one is about to expire. */
+  async function freshToken(known?: TokenState): Promise<TokenState | null> {
+    // Signal writes flush lazily, so callers that just received a token pass it in.
+    const current = known ?? token();
+    if (!current) return null;
+    if (current.expiresAt - Date.now() > 60_000) return current;
+    if (silentFailedFor !== current.value) {
+      try { const next = await requestToken(''); storeToken(next); return next; } catch { silentFailedFor = current.value; }
+    }
+    return current.expiresAt > Date.now() + 5_000 ? current : null;
+  }
+  /** Runs a Sheets call with a fresh token, retrying once with a silent token after an HTTP 401. */
+  async function authed<T>(run: (settings: SheetSettings) => Promise<T>, spreadsheetId = spreadsheet()?.id, known?: TokenState): Promise<T> {
+    const current = await freshToken(known);
+    if (!current || !spreadsheetId) throw new SheetsError('AUTH');
+    try {
+      return await run({ spreadsheetId, accessToken: current.value });
+    } catch (error) {
+      if (!(error instanceof SheetsError) || error.code !== 'AUTH') throw error;
+      let next: TokenState;
+      try { next = await requestToken(''); } catch { throw error; }
+      storeToken(next);
+      return await run({ spreadsheetId, accessToken: next.value });
+    }
+  }
+  function reportSheetError(error: unknown, fallback: 'loadError' | 'saveError') {
+    if (error instanceof SheetsError) {
+      if (error.code === 'AUTH') { authExpired(); return; }
+      if (error.code === 'NO_ACCESS') { showNotice(t('sheetNoAccess'), 'error'); return; }
+      if (error.code === 'MISSING_TRANSACTIONS_SHEET') { showNotice(t('sheetMissingTab'), 'error'); return; }
+      if (error.code === 'MISSING_HEADERS') { showNotice(`${t('sheetMissingHeaders')}: ${error.missing.join(', ')}.`, 'error'); return; }
+    }
+    showNotice(t(fallback), 'error');
+  }
+
+  async function loadRows(currentToken: TokenState, spreadsheetId = spreadsheet()?.id) {
+    if (!spreadsheetId) { openPicker(currentToken); return; }
+    setBusy(true); setNotice('');
+    try {
+      const rows = await authed((current) => readTransactions(current), spreadsheetId, currentToken);
+      if (!token()) return;
+      setTransactions(rows.sort((a, b) => b.date.localeCompare(a.date)));
+      setLastUpdated(formatTime(locale(), new Date()));
+    } catch (error) { reportSheetError(error, 'loadError'); }
+    finally { setBusy(false); }
+  }
+  function refresh() {
+    const current = token();
+    if (current) void loadRows(current);
+  }
+
+  function openPicker(currentToken: TokenState) {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    const apiKey = import.meta.env.VITE_GOOGLE_API_KEY;
+    const appId = import.meta.env.VITE_GOOGLE_APP_ID;
+    if (!clientId || !apiKey || !appId) { showNotice(t('configMissing'), 'error'); return; }
+    if (!window.gapi) { showNotice(t('pickerMissing'), 'error'); return; }
+    const reportPickerError = (error: unknown) => {
+      const detail = error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown error';
+      console.error('[Finance] Google Picker failed:', detail.replaceAll(apiKey, '[API key]').replaceAll(currentToken.value, '[access token]'));
+      showNotice(t('pickerError'), 'error');
+    };
+    try {
+      window.gapi.load('picker', () => {
+        const pickerApi = window.google?.picker;
+        if (!pickerApi) { showNotice(t('pickerMissing'), 'error'); return; }
+        try {
+          const view = new pickerApi.DocsView(pickerApi.ViewId.SPREADSHEETS);
+          view.setMimeTypes('application/vnd.google-apps.spreadsheet');
+          new pickerApi.PickerBuilder()
+            .addView(view)
+            .setOAuthToken(currentToken.value)
+            .setDeveloperKey(apiKey)
+            .setAppId(appId)
+            .setOrigin(window.location.origin)
+            .setCallback((result) => {
+              if (result.action !== pickerApi.Action.PICKED || !result.docs?.[0]) return;
+              const selection = { id: result.docs[0].id, name: result.docs[0].name || 'Google Sheet' };
+              setSpreadsheet(selection);
+              setTransactions([]); setDrafts({});
+              if (rememberSheet()) { try { localStorage.setItem(sheetStorageKey, JSON.stringify(selection)); } catch { /* File selection is still active for this session. */ } }
+              else { try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ } }
+              void loadRows(currentToken, selection.id);
+            })
+            .build()
+            .setVisible(true);
+        } catch (error) { reportPickerError(error); }
+      });
+    } catch (error) { reportPickerError(error); }
+  }
+
+  async function choose() {
+    const current = await freshToken();
+    if (current) openPicker(current); else authExpired();
+  }
+
+  function connect() {
+    if (!import.meta.env.VITE_GOOGLE_CLIENT_ID || !import.meta.env.VITE_GOOGLE_API_KEY || !import.meta.env.VITE_GOOGLE_APP_ID) {
+      showNotice(t('configMissing'), 'error'); return;
+    }
+    if (token()) { void choose(); return; }
+    requestToken(hasGrant() ? '' : 'consent').then((next) => {
+      storeToken(next); silentFailedFor = '';
+      if (spreadsheet()) void loadRows(next, spreadsheet()!.id);
+      else openPicker(next);
+    }, tokenFailure);
+  }
+
+  function disconnect() {
+    const current = token();
+    if (current && window.google?.accounts?.oauth2) { window.google.accounts.oauth2.revoke(current.value, () => {}); markGrant(false); }
+    clearFinanceData(); showNotice(t('disconnectedNotice'), 'info');
+  }
+
+  function forgetSpreadsheet() {
+    clearSession(); setSpreadsheet(null); setTransactions([]); setDrafts({}); setLastUpdated('');
+    try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ }
+    showNotice(t('forgottenNotice'), 'info');
+  }
+
+  function askCreateSheet(): Promise<boolean> {
+    return new Promise((resolve) => { confirmResolve = resolve; setConfirmOpen(true); });
+  }
+  /** Called by the confirm dialog when it closes, whatever the reason. */
+  function answerConfirm(accepted: boolean) {
+    setConfirmOpen(false);
+    confirmResolve?.(accepted); confirmResolve = null;
+  }
+
+  const draftFor = (row: Transaction): Draft => drafts()[row.id] || { category: row.category, group: row.group || 'Gasto' };
+  function changeDraft(row: Transaction, field: keyof Draft, value: string) {
+    setDrafts((current) => ({ ...current, [row.id]: { category: current[row.id]?.category ?? row.category, group: current[row.id]?.group ?? (row.group || 'Gasto'), [field]: value } }));
+  }
+
+  /** Saves a row's draft as an adjustment. Resolves true when it was written. */
+  async function save(row: Transaction): Promise<boolean> {
+    const draft = draftFor(row);
+    const category = draft.category.trim();
+    if (!category) { showNotice(t('categoryRequired'), 'error'); return false; }
+    if (!settings()) { authExpired(); return false; }
+    setSavingId(row.id);
+    try {
+      let created = false;
+      try {
+        await authed((current) => saveAdjustment(current, row.id, category, draft.group));
+      } catch (error) {
+        if (!(error instanceof SheetsError) || error.code !== 'MISSING_ADJUSTMENTS_SHEET') throw error;
+        if (!(await askCreateSheet())) { showNotice(t('createDeclined'), 'info'); return false; }
+        await authed(async (current) => { await createAdjustmentsSheet(current); await saveAdjustment(current, row.id, category, draft.group); });
+        created = true;
+      }
+      setTransactions((current) => current.map((item) => item.id === row.id ? { ...item, category, group: draft.group } : item));
+      setDrafts((current) => { const next = { ...current }; delete next[row.id]; return next; });
+      showNotice(created ? t('createdNotice') : t('saved'), 'success');
+      return true;
+    } catch (error) { reportSheetError(error, 'saveError'); return false; }
+    finally { setSavingId(''); }
+  }
+
+  onSettled(() => {
+    const restored = token(); const sheet = spreadsheet();
+    if (restored && sheet) void loadRows(restored, sheet.id);
+  });
+  onSettled(() => {
+    const timer = window.setInterval(() => {
+      const current = token();
+      if (current && current.expiresAt - Date.now() < 120_000) void freshToken().then((fresh) => { if (!fresh && token()) authExpired(); });
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  });
+  onSettled(() => {
+    const media = window.matchMedia(narrowQuery);
+    const update = () => setNarrow(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  });
+
+  return {
+    ...i18n, number, count, date, monthName,
+    spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, clearFilters,
+    busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, confirmOpen,
+    connected, accounts, categories, months, filtered, totals, chart,
+    connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, answerConfirm,
+  };
+}
+export type FinanceStore = ReturnType<typeof createFinanceStore>;

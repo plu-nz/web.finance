@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { Transaction } from './sheets';
+import { activeFilterCount, distinct, emptyFilters, filterTransactions, groupByDay, monthlySeries, paginate, summarize } from './transactions';
+
+function tx(id: string, over: Partial<Transaction> = {}): Transaction {
+  return { id, date: '2026-03-10', month: '2026-03', account: 'Nubank', description: 'Mercado', type: '', group: 'Gasto', category: 'Mercado', amount: -10, ...over };
+}
+const rows = [
+  tx('a', { date: '2026-03-10', amount: -50 }),
+  tx('b', { date: '2026-03-10', group: 'Entrada', category: 'Renda', amount: 200 }),
+  tx('c', { date: '2026-02-01', month: '2026-02', account: 'Itaú', group: 'Compra no cartão', description: 'Uber', category: 'Transporte', amount: -30 }),
+  tx('d', { date: '2026-02-01', month: '2026-02', group: 'Investimento', amount: -100 }),
+];
+
+describe('filterTransactions', () => {
+  it('matches the search term against description and account, ignoring case', () => {
+    expect(filterTransactions(rows, { ...emptyFilters, query: ' UBER ' }, 'en').map((r) => r.id)).toEqual(['c']);
+    expect(filterTransactions(rows, { ...emptyFilters, query: 'itaú' }, 'pt').map((r) => r.id)).toEqual(['c']);
+  });
+  it('combines month, category and account filters', () => {
+    expect(filterTransactions(rows, { ...emptyFilters, month: '2026-03', category: 'Renda' }, 'en').map((r) => r.id)).toEqual(['b']);
+    expect(filterTransactions(rows, { ...emptyFilters, account: 'Itaú' }, 'en').map((r) => r.id)).toEqual(['c']);
+  });
+  it('counts only the filters behind the filter sheet', () => {
+    expect(activeFilterCount({ query: 'x', month: '2026-03', category: '', account: 'Nubank' })).toBe(2);
+    expect(activeFilterCount(emptyFilters)).toBe(0);
+  });
+});
+
+describe('summarize', () => {
+  it('counts income, spending and cards, and leaves transfers and investments out', () => {
+    expect(summarize(rows)).toEqual({ incoming: 200, outgoing: 80, balance: 120 });
+  });
+});
+
+describe('monthlySeries', () => {
+  it('returns the latest months oldest first with a shared scale', () => {
+    const series = monthlySeries(rows);
+    expect(series.map((m) => m.month)).toEqual(['2026-02', '2026-03']);
+    expect(series[1]).toMatchObject({ income: 200, expense: 50, max: 200 });
+    expect(monthlySeries(rows, 1).map((m) => m.month)).toEqual(['2026-03']);
+  });
+  it('never uses a zero scale', () => {
+    expect(monthlySeries([])).toEqual([]);
+    expect(monthlySeries([tx('z', { group: 'Reserva' })])[0].max).toBe(1);
+  });
+});
+
+describe('distinct', () => {
+  it('returns sorted unique non-empty values', () => {
+    expect(distinct([...rows, tx('e', { account: '' })], 'account')).toEqual(['Itaú', 'Nubank']);
+  });
+});
+
+describe('groupByDay', () => {
+  it('groups consecutive rows of the same date', () => {
+    const days = groupByDay(rows);
+    expect(days.map((d) => [d.date, d.rows.length])).toEqual([['2026-03-10', 2], ['2026-02-01', 2]]);
+    expect(groupByDay([])).toEqual([]);
+  });
+});
+
+describe('paginate', () => {
+  it('shows the first rows and reports the rest', () => {
+    expect(paginate([1, 2, 3, 4, 5], 2)).toEqual({ shown: [1, 2], remaining: 3 });
+    expect(paginate([1, 2], 50)).toEqual({ shown: [1, 2], remaining: 0 });
+    expect(paginate([1, 2], -1)).toEqual({ shown: [], remaining: 2 });
+  });
+});
