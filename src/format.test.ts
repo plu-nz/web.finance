@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCount, formatDate, formatMonth, formatNumber } from './format';
+import { formatCount, formatDate, formatMonth, formatMonthLong, formatNumber } from './format';
 
 describe('formatters', () => {
   it('formats numbers with two decimals in the locale', () => {
@@ -18,5 +18,9 @@ describe('formatters', () => {
   it('formats months and keeps unparsable values', () => {
     expect(formatMonth('en', '2026-03')).toBe('Mar 26');
     expect(formatMonth('en', 'x')).toBe('x');
+  });
+  it('formats the full month and year', () => {
+    expect(formatMonthLong('en', '2026-03')).toBe('March 2026');
+    expect(formatMonthLong('en', 'x')).toBe('x');
   });
 });

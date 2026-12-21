@@ -21,3 +21,8 @@ export function formatDay(locale: string, value: string): string {
   const parsed = new Date(`${value}T00:00:00Z`);
   return Number.isNaN(parsed.getTime()) ? '—' : new Intl.DateTimeFormat(locale, { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' }).format(parsed);
 }
+/** Full month and year, such as "March 2026", for accessible names. */
+export function formatMonthLong(locale: string, value: string): string {
+  const parsed = new Date(`${value}-01T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(parsed);
+}

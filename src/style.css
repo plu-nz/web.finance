@@ -84,7 +84,8 @@ button, input, select { font: inherit; }
 .legend-income,.bar-income { background: var(--green); }
 .legend-expense,.bar-expense { background: #555; }
 .chart { display: flex; min-height: 145px; align-items: stretch; gap: clamp(12px,5vw,48px); overflow: auto hidden; padding: 7px 4px 0; border-bottom: 1px solid var(--border); }
-.month-column { display: flex; width: 36px; flex: 0 0 36px; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; }
+.month-column { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; display: flex; width: 36px; flex: 0 0 36px; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; }
+.month-column:focus-visible { outline-offset: -2px; border-radius: 4px; }
 .bars { display: flex; width: 100%; height: 108px; align-items: flex-end; justify-content: center; gap: 5px; border-bottom: 1px solid var(--border); }
 .bar { display: block; width: 12px; min-height: 0; border-radius: 2px 2px 0 0; transition: height .2s; }
 .month-label { overflow: hidden; width: 48px; padding-bottom: 7px; color: var(--muted); font-size: 9px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
@@ -193,7 +194,7 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
   .settings-actions .plz-button { width: 100%; }
   .settings .plz-field__input { min-height: var(--touch); }
   .chart { gap: 6px; }
-  .month-column { width: 52px; flex-basis: 52px; opacity: .55; cursor: pointer; }
+  .month-column { width: 52px; min-height: var(--touch); flex-basis: 52px; opacity: .55; }
   .month-column.is-selected { opacity: 1; }
   .month-label { width: 52px; font-size: 12px; }
   .legend span { font-size: 12px; }
