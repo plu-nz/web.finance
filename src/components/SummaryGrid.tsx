@@ -20,7 +20,7 @@ export function SummaryGrid(props: { store: FinanceStore }) {
       { id: 'expense', label: s().t('expenses'), field: 'outgoing', mark: '↘', tone: 'negative', worse: 'up', text: `−\u00a0${s().number(t.outgoing)}` },
     ];
     if (t.reserveCount) list.push({ id: 'reserve', label: s().t('groupReserve'), field: 'reserve', mark: '▣', tone: 'saved', text: signed(t.reserve, s().number) });
-    if (t.investedCount) list.push({ id: 'invested', label: s().t('invested'), field: 'invested', mark: '△', tone: 'saved', text: signed(t.invested, s().number) });
+    if (t.investedCount) list.push({ id: 'invested', label: s().t('investedPeriod'), field: 'invested', mark: '△', tone: 'saved', text: signed(t.invested, s().number) });
     return list;
   };
   const deltas = (field: Field) => <>
