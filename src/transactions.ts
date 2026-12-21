@@ -24,7 +24,7 @@ export const pageSize = 50;
 export type SummaryMap = ReadonlyMap<string, boolean>;
 const listed = (row: Transaction, summary?: SummaryMap) => summary?.get(row.category.trim().toLowerCase()) ?? true;
 const isIncome = (row: Transaction, summary?: SummaryMap) => row.group === 'Entrada' && listed(row, summary);
-const isSpending = (row: Transaction, summary?: SummaryMap) => (row.group === 'Gasto' || row.group === 'Compra no cartão') && listed(row, summary);
+export const isSpending = (row: Transaction, summary?: SummaryMap) => (row.group === 'Gasto' || row.group === 'Compra no cartão') && listed(row, summary);
 
 export function filterTransactions(rows: Transaction[], filters: Filters, locale: string): Transaction[] {
   const term = filters.query.trim().toLocaleLowerCase(locale);

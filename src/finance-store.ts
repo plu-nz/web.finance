@@ -5,13 +5,14 @@ import { SheetsError, createAdjustmentsSheet, readWorkbook, saveAdjustment, type
 import { emptyCatalog, type Catalog } from './classify';
 import { presetRange, type Preset } from './period';
 import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
+import { createBudgets } from './budgets-store';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
 
 export interface TokenState { value: string; expiresAt: number }
 export interface SpreadsheetSelection { id: string; name: string }
 export type NoticeKind = 'error' | 'success' | 'info';
 /** Phone destinations. The desktop layout shows overview and transactions together. */
-export type Tab = 'overview' | 'transactions' | 'settings';
+export type Tab = 'overview' | 'transactions' | 'planning' | 'settings';
 
 const sheetStorageKey = 'plunz.finance.spreadsheet';
 // Non-secret marker that this browser already granted access, so GIS can reuse the grant without a consent prompt.
@@ -127,7 +128,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     if (next) saveSession(next); else clearSession();
   }
   function clearFinanceData() {
-    storeToken(null); setTransactions([]); setCatalog(emptyCatalog); setDrafts({}); setLastUpdated('');
+    storeToken(null); setTransactions([]); setCatalog(emptyCatalog); planning.setBudgets(new Map()); setDrafts({}); setLastUpdated('');
   }
   function authExpired() {
     clearFinanceData(); showNotice(t('authExpired'), 'error');
@@ -192,13 +193,16 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     showNotice(t(fallback), 'error');
   }
 
+  // Planning: budgets from `orcamentos`. Created after the helpers it needs; the clear and load paths above call it later.
+  const planning = createBudgets({ t, authed, hasSettings: () => settings() !== null, authExpired, showNotice, reportSheetError });
+
   async function loadRows(currentToken: TokenState, spreadsheetId = spreadsheet()?.id) {
     if (!spreadsheetId) { openPicker(currentToken); return; }
     setBusy(true); setNotice('');
     try {
       const workbook = await authed((current) => readWorkbook(current), spreadsheetId, currentToken);
       if (!token()) return;
-      setCatalog(workbook.catalog);
+      setCatalog(workbook.catalog); planning.setBudgets(workbook.budgets);
       // A preset follows the calendar, so a refresh recomputes it for today.
       if (filters().preset) setPreset(filters().preset as Preset);
       setTransactions(workbook.rows.sort((a, b) => b.date.localeCompare(a.date)));
@@ -239,7 +243,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
               if (result.action !== pickerApi.Action.PICKED || !result.docs?.[0]) return;
               const selection = { id: result.docs[0].id, name: result.docs[0].name || 'Google Sheet' };
               setSpreadsheet(selection);
-              setTransactions([]); setCatalog(emptyCatalog); setDrafts({});
+              setTransactions([]); setCatalog(emptyCatalog); planning.setBudgets(new Map()); setDrafts({});
               if (rememberSheet()) { try { localStorage.setItem(sheetStorageKey, JSON.stringify(selection)); } catch { /* File selection is still active for this session. */ } }
               else { try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ } }
               void loadRows(currentToken, selection.id);
@@ -275,7 +279,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   }
 
   function forgetSpreadsheet() {
-    clearSession(); setSpreadsheet(null); setTransactions([]); setCatalog(emptyCatalog); setDrafts({}); setLastUpdated('');
+    clearSession(); setSpreadsheet(null); setTransactions([]); setCatalog(emptyCatalog); planning.setBudgets(new Map()); setDrafts({}); setLastUpdated('');
     try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ }
     showNotice(t('forgottenNotice'), 'info');
   }
@@ -347,6 +351,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setPreset, setRange, periodText, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
     connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, page, loadMore,
+    catalog, ...planning,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,
   };
 }

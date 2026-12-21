@@ -12,7 +12,8 @@ Presentational Solid components for the Finance dashboard. Each takes the `store
 - [BankName.tsx](BankName.tsx) draws a bank name in its institution color.
 - [LoadMore.tsx](LoadMore.tsx) reveals the next batch of 50 transactions.
 - [EditSheet.tsx](EditSheet.tsx) uses the shared `Sheet` from `@plunz/storybook` (a modal bottom sheet that follows the on-screen keyboard; the owner sets `open`) to edit a transaction's category and group.
-- [SettingsView.tsx](SettingsView.tsx) is the Settings tab. The phone navigation between Overview, Transactions, and Settings is the shared `BottomNav` rendered in [App.tsx](../App.tsx).
+- [SettingsView.tsx](SettingsView.tsx) is the Settings tab. The phone navigation between Overview, Transactions, Planning, and Settings is the shared `BottomNav` rendered in [App.tsx](../App.tsx).
+- [PlanningView.tsx](PlanningView.tsx) is the Planning tab (and the desktop section after the transactions): [BudgetsCard.tsx](BudgetsCard.tsx) (monthly limits, progress, and the `Sheet` that edits them), [BudgetCreateDialog.tsx](BudgetCreateDialog.tsx) (asks before `orcamentos` is created), [RecurringCard.tsx](RecurringCard.tsx) and [InstallmentsCard.tsx](InstallmentsCard.tsx).
 - [ConfirmDialog.tsx](ConfirmDialog.tsx) asks before the `ajustes` tab is created.
 
 Return to the [source overview](../README.md).

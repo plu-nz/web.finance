@@ -20,6 +20,14 @@ const translations = {
     continue: 'Continue',
     settings: 'Settings', dismiss: 'Dismiss', spreadsheet: 'Spreadsheet',
     filters: 'Filters', clearFilters: 'Clear filters', showResults: 'Show results', removeFilter: 'Remove filter', pending: 'Unsaved', editTransaction: 'Edit transaction', closeSheet: 'Close', loadMore: 'Load more', discard: 'Discard changes', summaryHint: 'Net balance for the selected period',
+    // Planning
+    planning: 'Planning', planningEyebrow: 'PLANNING', noPlanningData: 'Connect a sheet to plan ahead.',
+    budgets: 'Monthly budgets', budgetsHint: 'Spending this calendar month against your limits', budgetAdd: 'Set a budget', budgetEdit: 'Edit budget', budgetCategory: 'Category', budgetLimit: 'Monthly limit', budgetSave: 'Save budget', budgetRemove: 'Remove budget',
+    budgetSaved: 'Budget saved to orcamentos.', budgetRemoved: 'Budget removed.', budgetCreated: 'Created the orcamentos tab and saved the budget.', budgetCreateDeclined: 'Nothing was saved. Finance needs the orcamentos tab to store budgets.', budgetInvalid: 'Enter a category and a limit above zero.',
+    budgetCreateTitle: 'Create the orcamentos tab?', budgetCreateBody: 'This spreadsheet has no orcamentos tab yet. Finance can add it with the headers categoria, limite, and criado_em, then save your budget there. Your other tabs are not modified.', budgetEmpty: 'No budgets yet. Set a monthly limit for a spending category to follow it here.',
+    budgetOk: 'On track', budgetNear: 'Near the limit', budgetOver: 'Over the limit', budgetSpent: 'Spent', budgetOf: 'of', budgetProjected: 'Projected', budgetTotal: 'Total', budgetUnbudgeted: 'Spending without a budget', budgetDay: 'Day', budgetLeft: 'Left', budgetOverBy: 'Over by', budgetRowHint: 'Tap to edit',
+    recurring: 'Recurring and subscriptions', recurringHint: 'Charges that repeat every month, found in all your loaded history', recurringEmpty: 'No monthly charges found yet. A charge needs at least three months of history.', recurringTypical: 'Typical', recurringLast: 'Last', recurringNext: 'Next', recurringMonthly: 'Per month', recurringYearly: 'Per year', priceChanged: 'Price changed', monthsSeen: 'months',
+    installments: 'Installments and future bills', installmentsHint: 'Purchases still being paid and what they add to the coming months', installmentsEmpty: 'No installment purchases in progress.', installmentsPurchases: 'Active purchases', installmentsOf: 'of', installmentsLeft: 'left', installmentsMonths: 'Coming months', installmentsRemaining: 'Still to pay', installmentsNext: 'Next',
   },
   pt: {
     title: 'Suas finanças em foco', metaDescription: 'Uma visão privada das suas finanças, com dados da sua planilha Google.', brandLabel: 'Finance da PLUNZ', personalLabel: 'FINANÇAS PESSOAIS', skipContent: 'Pular para o conteúdo', navigation: 'Navegação principal', overview: 'Visão geral', transactions: 'Transações', connected: 'Google Sheets conectado', disconnected: 'Desconectado',
@@ -38,6 +46,14 @@ const translations = {
     continue: 'Continuar',
     settings: 'Configurações', dismiss: 'Fechar', spreadsheet: 'Planilha',
     filters: 'Filtros', clearFilters: 'Limpar filtros', showResults: 'Ver resultados', removeFilter: 'Remover filtro', pending: 'Não salvo', editTransaction: 'Editar transação', closeSheet: 'Fechar', loadMore: 'Carregar mais', discard: 'Descartar alterações', summaryHint: 'Saldo líquido no período selecionado',
+    // Planning
+    planning: 'Planejamento', planningEyebrow: 'PLANEJAMENTO', noPlanningData: 'Conecte uma planilha para planejar.',
+    budgets: 'Orçamentos mensais', budgetsHint: 'Gastos deste mês contra os seus limites', budgetAdd: 'Definir orçamento', budgetEdit: 'Editar orçamento', budgetCategory: 'Categoria', budgetLimit: 'Limite mensal', budgetSave: 'Salvar orçamento', budgetRemove: 'Remover orçamento',
+    budgetSaved: 'Orçamento salvo em orcamentos.', budgetRemoved: 'Orçamento removido.', budgetCreated: 'Aba orcamentos criada e orçamento salvo.', budgetCreateDeclined: 'Nada foi salvo. O Finance precisa da aba orcamentos para guardar os orçamentos.', budgetInvalid: 'Informe uma categoria e um limite maior que zero.',
+    budgetCreateTitle: 'Criar a aba orcamentos?', budgetCreateBody: 'Esta planilha ainda não tem a aba orcamentos. O Finance pode criá-la com os cabeçalhos categoria, limite e criado_em e salvar seu orçamento nela. As outras abas não são modificadas.', budgetEmpty: 'Nenhum orçamento ainda. Defina um limite mensal para uma categoria de gasto e acompanhe aqui.',
+    budgetOk: 'Dentro do previsto', budgetNear: 'Perto do limite', budgetOver: 'Acima do limite', budgetSpent: 'Gasto', budgetOf: 'de', budgetProjected: 'Projeção', budgetTotal: 'Total', budgetUnbudgeted: 'Gastos sem orçamento', budgetDay: 'Dia', budgetLeft: 'Resta', budgetOverBy: 'Excedeu', budgetRowHint: 'Toque para editar',
+    recurring: 'Recorrentes e assinaturas', recurringHint: 'Cobranças que se repetem todo mês, achadas em todo o histórico carregado', recurringEmpty: 'Nenhuma cobrança mensal encontrada ainda. É preciso ao menos três meses de histórico.', recurringTypical: 'Típico', recurringLast: 'Última', recurringNext: 'Próxima', recurringMonthly: 'Por mês', recurringYearly: 'Por ano', priceChanged: 'Preço mudou', monthsSeen: 'meses',
+    installments: 'Parcelas e faturas futuras', installmentsHint: 'Compras ainda em pagamento e o que elas somam nos próximos meses', installmentsEmpty: 'Nenhuma compra parcelada em andamento.', installmentsPurchases: 'Compras ativas', installmentsOf: 'de', installmentsLeft: 'restantes', installmentsMonths: 'Próximos meses', installmentsRemaining: 'Falta pagar', installmentsNext: 'Próxima',
   },
   es: {
     title: 'Tus finanzas, en foco', metaDescription: 'Una vista privada de tus finanzas, con datos de tu hoja de Google.', brandLabel: 'Finance de PLUNZ', personalLabel: 'FINANZAS PERSONALES', skipContent: 'Ir al contenido', navigation: 'Navegación principal', overview: 'Resumen', transactions: 'Transacciones', connected: 'Google Sheets conectado', disconnected: 'Desconectado',
@@ -56,6 +72,14 @@ const translations = {
     continue: 'Continuar',
     settings: 'Configuración', dismiss: 'Cerrar', spreadsheet: 'Hoja',
     filters: 'Filtros', clearFilters: 'Borrar filtros', showResults: 'Ver resultados', removeFilter: 'Quitar filtro', pending: 'Sin guardar', editTransaction: 'Editar transacción', closeSheet: 'Cerrar', loadMore: 'Cargar más', discard: 'Descartar cambios', summaryHint: 'Saldo neto del período seleccionado',
+    // Planning
+    planning: 'Planificación', planningEyebrow: 'PLANIFICACIÓN', noPlanningData: 'Conecta una hoja para planificar.',
+    budgets: 'Presupuestos mensuales', budgetsHint: 'Gastos de este mes frente a tus límites', budgetAdd: 'Definir presupuesto', budgetEdit: 'Editar presupuesto', budgetCategory: 'Categoría', budgetLimit: 'Límite mensual', budgetSave: 'Guardar presupuesto', budgetRemove: 'Quitar presupuesto',
+    budgetSaved: 'Presupuesto guardado en orcamentos.', budgetRemoved: 'Presupuesto quitado.', budgetCreated: 'Pestaña orcamentos creada y presupuesto guardado.', budgetCreateDeclined: 'No se guardó nada. Finance necesita la pestaña orcamentos para guardar los presupuestos.', budgetInvalid: 'Introduce una categoría y un límite mayor que cero.',
+    budgetCreateTitle: '¿Crear la pestaña orcamentos?', budgetCreateBody: 'Esta hoja aún no tiene la pestaña orcamentos. Finance puede crearla con los encabezados categoria, limite y criado_em y guardar tu presupuesto allí. Las demás pestañas no se modifican.', budgetEmpty: 'Aún no hay presupuestos. Define un límite mensual para una categoría de gasto y síguelo aquí.',
+    budgetOk: 'Dentro de lo previsto', budgetNear: 'Cerca del límite', budgetOver: 'Sobre el límite', budgetSpent: 'Gastado', budgetOf: 'de', budgetProjected: 'Proyección', budgetTotal: 'Total', budgetUnbudgeted: 'Gastos sin presupuesto', budgetDay: 'Día', budgetLeft: 'Queda', budgetOverBy: 'Excedido', budgetRowHint: 'Toca para editar',
+    recurring: 'Recurrentes y suscripciones', recurringHint: 'Cargos que se repiten cada mes, hallados en todo el historial cargado', recurringEmpty: 'Aún no se encontraron cargos mensuales. Hacen falta al menos tres meses de historial.', recurringTypical: 'Típico', recurringLast: 'Último', recurringNext: 'Próximo', recurringMonthly: 'Por mes', recurringYearly: 'Por año', priceChanged: 'Cambió el precio', monthsSeen: 'meses',
+    installments: 'Cuotas y facturas futuras', installmentsHint: 'Compras que aún se pagan y lo que suman en los próximos meses', installmentsEmpty: 'No hay compras en cuotas en curso.', installmentsPurchases: 'Compras activas', installmentsOf: 'de', installmentsLeft: 'restantes', installmentsMonths: 'Próximos meses', installmentsRemaining: 'Falta pagar', installmentsNext: 'Próxima',
   },
 } as const;
 

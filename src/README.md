@@ -4,6 +4,10 @@
 - [finance-store.ts](finance-store.ts) owns Google OAuth, Picker, the token session, Sheets loading and saving, filters, drafts and notices.
 - [transactions.ts](transactions.ts) holds the pure filtering, totals, monthly series, day grouping and pagination helpers; [transactions.test.ts](transactions.test.ts) covers them.
 - [period.ts](period.ts) holds the period presets and inclusive range math; [period.test.ts](period.test.ts) covers month, year and leap-year boundaries.
+- [budgets.ts](budgets.ts) parses `orcamentos` (last row per category wins, a blank limit removes it) and computes monthly progress and the month-end projection; [budgets-store.ts](budgets-store.ts) holds the budgets signal and saves them, asking before the tab is created; [budgets.test.ts](budgets.test.ts) covers them.
+- [recurring.ts](recurring.ts) detects monthly charges and price changes; [recurring.test.ts](recurring.test.ts) covers it.
+- [installments.ts](installments.ts) projects the remaining installments into future months and cards; [installments.test.ts](installments.test.ts) covers it; [planning-sheets.test.ts](planning-sheets.test.ts) covers the `orcamentos` request bodies and parsing.
+- [styles/](styles/README.md) holds feature stylesheets next to `style.css`.
 - [chart-nav.ts](chart-nav.ts) picks the month a keyboard key moves to in the monthly chart; [chart-nav.test.ts](chart-nav.test.ts) covers it.
 - [format.ts](format.ts) formats numbers, dates and months for the active locale; [format.test.ts](format.test.ts) covers it.
 - [components/](components/README.md) holds the presentational components, including the phone sheets and tabs.

@@ -11,6 +11,7 @@ import { PeriodPanel, PhonePeriod } from './components/PeriodFilter';
 import { TransactionList } from './components/TransactionList';
 import { TransactionTable } from './components/TransactionTable';
 import { SettingsView } from './components/SettingsView';
+import { PlanningView } from './components/PlanningView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 
 function TransactionsCard(props: { store: FinanceStore }) {
@@ -26,10 +27,11 @@ function TransactionsCard(props: { store: FinanceStore }) {
 export default function App() {
   const store = createFinanceStore(useLocale());
   const t = store.t;
-  const phoneTitle = () => store.tab() === 'overview' ? t('title') : store.tab() === 'transactions' ? t('activity') : t('settings');
+  const phoneTitle = () => store.tab() === 'overview' ? t('title') : store.tab() === 'transactions' ? t('activity') : store.tab() === 'planning' ? t('planning') : t('settings');
   const navItems = () => [
     { value: 'overview', icon: 'products' as const, label: t('overview') },
     { value: 'transactions', icon: 'move' as const, label: t('transactions') },
+    { value: 'planning', icon: 'history' as const, label: t('planning') },
     { value: 'settings', icon: 'settings' as const, label: t('settings') },
   ];
   const notice = () => <Show when={store.notice()}>
@@ -66,6 +68,7 @@ export default function App() {
               <p class="table-footer">{t('adjustmentHint')}</p>
             </Show>
           </Match>
+          <Match when={store.tab() === 'planning'}><PlanningView store={store} /></Match>
           <Match when={store.tab() === 'settings'}><SettingsView store={store} /></Match>
         </Switch>
       </main>
@@ -81,6 +84,7 @@ export default function App() {
         <SummaryGrid store={store} />
         <MonthlyChart store={store} />
         <TransactionsCard store={store} />
+        <PlanningView store={store} />
       </main>
     </Show>
     <Show when={store.narrow()}>
