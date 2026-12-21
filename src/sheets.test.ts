@@ -37,6 +37,15 @@ describe('parseTransactions', () => {
     expect(item.group).toBe('Compra no cartão');
   });
 
+  it('lets the last adjustment row win even when older rows hold date serials', () => {
+    const adjustments = [
+      ['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em'],
+      ['t1', 'Lazer', 'Gasto', '', 46012.5],
+      ['t1', 'Viagem', 'Compra no cartão', '', '2026-12-21T10:00:00.000Z'],
+    ];
+    const [item] = parseTransactions([header, row('t1', '2024-03-05', -1)], adjustments);
+    expect(item.category).toBe('Viagem');
+  });
   it('reports missing required headers', () => {
     const rows = [header.filter((name) => name !== 'Grupo' && name !== 'Data'), ['t1']];
     expect(() => parseTransactions(rows, [])).toThrowError(SheetsError);

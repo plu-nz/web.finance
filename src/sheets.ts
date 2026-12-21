@@ -114,12 +114,9 @@ export function parseTransactions(transactionRows: unknown[][], adjustmentRows: 
   const changes = new Map<string, Record<string, unknown>>();
   for (const adjustment of objects(adjustmentRows)) {
     const id = String(adjustment.transaction_id ?? '');
-    if (!id) continue;
-    const previous = changes.get(id);
-    const stamp = String(adjustment.criado_em ?? '');
-    const previousStamp = String(previous?.criado_em ?? '');
-    // Appended rows are chronological, so a later row wins unless it is provably older.
-    if (!previous || !stamp || !previousStamp || stamp >= previousStamp) changes.set(id, adjustment);
+    // Rows are only ever appended, so the last row for a transaction is the newest.
+    // `criado_em` is not compared: older rows may hold date serials instead of ISO text.
+    if (id) changes.set(id, adjustment);
   }
   return objects(transactionRows).map((row) => {
     const id = String(row['Transaction ID'] ?? '');
