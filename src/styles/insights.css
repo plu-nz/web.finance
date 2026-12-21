@@ -1,6 +1,4 @@
-/* Overview insights: headline, summary cards, bars, heatmap and flow. Dark theme tokens come from style.css. */
-.headline-card { margin-bottom: 12px; padding: 14px 16px; }
-.headline { margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+/* Overview insights: summary cards, bars, heatmap and flow. Dark theme tokens come from style.css. */
 
 .kpi-phone, .kpi-desktop { display: grid; gap: 10px; margin-bottom: 13px; }
 .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
@@ -86,7 +84,6 @@ button.heat-cell { cursor: pointer; }
 .alt-table td:last-child, .alt-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 650px) {
-  .headline { font-size: 17px; }
   .kpi-card { min-height: 128px; padding: 16px; }
   .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
   .kpi-card strong { font-size: 20px; }

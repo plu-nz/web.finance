@@ -6,7 +6,6 @@ import { TopBar } from './components/TopBar';
 import { SetupCard } from './components/SetupCard';
 import { SummaryGrid } from './components/SummaryGrid';
 import { MonthlyChart } from './components/MonthlyChart';
-import { OverviewHeadline } from './components/OverviewHeadline';
 import { OverviewInsights } from './components/OverviewInsights';
 import { FilterBar, Filters } from './components/Filters';
 import { PeriodPanel, PhonePeriod } from './components/PeriodFilter';
@@ -72,7 +71,6 @@ export default function App() {
           <Match when={store.tab() === 'overview'}>
             <Show when={store.connected()} fallback={<SetupCard store={store} />}>
               <PhonePeriod store={store} />
-              <OverviewHeadline store={store} />
               <SummaryGrid store={store} />
               <MonthlyChart store={store} />
               <OverviewInsights store={store} />
@@ -101,7 +99,6 @@ export default function App() {
         {notice()}
         <Show when={!store.connected()}><SetupCard store={store} /></Show>
         <Show when={store.connected()}><PeriodPanel store={store} /></Show>
-        <OverviewHeadline store={store} />
         <SummaryGrid store={store} />
         <MonthlyChart store={store} />
         <OverviewInsights store={store} />

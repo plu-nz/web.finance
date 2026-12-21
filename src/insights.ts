@@ -104,18 +104,6 @@ export function categoryBreakdown(all: Transaction[], range: Range | null, summa
   }));
 }
 
-export type Headline =
-  | { kind: 'empty' }
-  | { kind: 'surplus' | 'deficit' | 'even'; amount: number; top?: { category: string; share: number } };
-/** What the text summary at the top of the Overview says. */
-export function headline(totals: Totals, categories: Array<{ category: string; share: number }>): Headline {
-  if (!totals.incoming && !totals.outgoing) return { kind: 'empty' };
-  const top = totals.outgoing > 0 && categories[0] ? { category: categories[0].category, share: categories[0].share } : undefined;
-  if (totals.balance > 0) return { kind: 'surplus', amount: totals.balance, top };
-  if (totals.balance < 0) return { kind: 'deficit', amount: -totals.balance, top };
-  return { kind: 'even', amount: 0, top };
-}
-
 export interface HeatCell { date: string; amount: number; level: 0 | 1 | 2 | 3 | 4 }
 export interface Heatmap {
   range: Range;

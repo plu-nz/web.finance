@@ -34,8 +34,6 @@ const translations = {
     installments: 'Installments and future bills', installmentsHint: 'Purchases still being paid and what they add to the coming months', installmentsEmpty: 'No installment purchases in progress.', installmentsPurchases: 'Active purchases', installmentsOf: 'of', installmentsLeft: 'left', installmentsMonths: 'Coming months', installmentsRemaining: 'Still to pay', installmentsNext: 'Next', installmentsDue: 'due',
     // Overview insights
     insightsEyebrow: 'INSIGHTS', deltaNew: 'new', deltaPrevious: 'vs previous period', deltaAverage: 'vs average of 3 periods',
-    headlineSurplus: 'You earned more than you spent: {amount} left over.', headlineDeficit: 'You spent more than you earned: {amount} short.', headlineEven: 'Income and spending were even.',
-    headlineTop: 'The biggest expense was {category}, with {share} of the total.', headlineEmpty: 'No transactions in this period.',
     uncategorized: 'Uncategorized', spendingByCategory: 'Spending by category', categoryHint: 'Tap a category to see its transactions.', noSpending: 'No spending in this period.',
     showAll: 'Show all', showLess: 'Show less', spendingByBank: 'Spending by bank', topDestinations: 'Where the money goes', showTable: 'Show as table',
     dailySpending: 'Daily spending', heatNone: 'no spending', heatLast12: 'Last 12 months', heatDay: '{date}: {amount}', heatLess: 'Less', heatMore: 'More',
@@ -73,8 +71,6 @@ const translations = {
     installments: 'Parcelas e faturas futuras', installmentsHint: 'Compras ainda em pagamento e o que elas somam nos próximos meses', installmentsEmpty: 'Nenhuma compra parcelada em andamento.', installmentsPurchases: 'Compras ativas', installmentsOf: 'de', installmentsLeft: 'restantes', installmentsMonths: 'Próximos meses', installmentsRemaining: 'Falta pagar', installmentsNext: 'Próxima', installmentsDue: 'vence',
     // Overview insights
     insightsEyebrow: 'INSIGHTS', deltaNew: 'novo', deltaPrevious: 'vs período anterior', deltaAverage: 'vs média de 3 períodos',
-    headlineSurplus: 'Entrou mais do que saiu: sobraram {amount}.', headlineDeficit: 'Saiu mais do que entrou: faltaram {amount}.', headlineEven: 'Entrou e saiu o mesmo valor.',
-    headlineTop: 'O maior gasto foi {category}, com {share} do total.', headlineEmpty: 'Sem transações neste período.',
     uncategorized: 'Sem categoria', spendingByCategory: 'Gastos por categoria', categoryHint: 'Toque em uma categoria para ver as transações.', noSpending: 'Sem gastos neste período.',
     showAll: 'Ver todas', showLess: 'Ver menos', spendingByBank: 'Gastos por banco', topDestinations: 'Para onde vai o dinheiro', showTable: 'Ver como tabela',
     dailySpending: 'Gastos por dia', heatNone: 'sem gastos', heatLast12: 'Últimos 12 meses', heatDay: '{date}: {amount}', heatLess: 'Menos', heatMore: 'Mais',
@@ -112,8 +108,6 @@ const translations = {
     installments: 'Cuotas y facturas futuras', installmentsHint: 'Compras que aún se pagan y lo que suman en los próximos meses', installmentsEmpty: 'No hay compras en cuotas en curso.', installmentsPurchases: 'Compras activas', installmentsOf: 'de', installmentsLeft: 'restantes', installmentsMonths: 'Próximos meses', installmentsRemaining: 'Falta pagar', installmentsNext: 'Próxima', installmentsDue: 'vence',
     // Overview insights
     insightsEyebrow: 'ANÁLISIS', deltaNew: 'nuevo', deltaPrevious: 'vs período anterior', deltaAverage: 'vs promedio de 3 períodos',
-    headlineSurplus: 'Entró más de lo que salió: sobraron {amount}.', headlineDeficit: 'Salió más de lo que entró: faltaron {amount}.', headlineEven: 'Entró y salió el mismo importe.',
-    headlineTop: 'El mayor gasto fue {category}, con {share} del total.', headlineEmpty: 'Sin transacciones en este período.',
     uncategorized: 'Sin categoría', spendingByCategory: 'Gastos por categoría', categoryHint: 'Toca una categoría para ver sus transacciones.', noSpending: 'Sin gastos en este período.',
     showAll: 'Ver todas', showLess: 'Ver menos', spendingByBank: 'Gastos por banco', topDestinations: 'A dónde va el dinero', showTable: 'Ver como tabla',
     dailySpending: 'Gastos por día', heatNone: 'sin gastos', heatLast12: 'Últimos 12 meses', heatDay: '{date}: {amount}', heatLess: 'Menos', heatMore: 'Más',

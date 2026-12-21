@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from './sheets';
-import { buildFlow, categoryBreakdown, cleanDescription, compareTotals, comparisonWindows, counterpartyName, dailyHeatmap, delta, flowTotals, headline, heatmapWindow, layoutFlow, moveHeat, shiftRange, spendingByBank, spendingByCategory, topCounterparties } from './insights';
+import { buildFlow, categoryBreakdown, cleanDescription, compareTotals, comparisonWindows, counterpartyName, dailyHeatmap, delta, flowTotals, heatmapWindow, layoutFlow, moveHeat, shiftRange, spendingByBank, spendingByCategory, topCounterparties } from './insights';
 import { parseWorkbook } from './sheets';
 import { describeDelta, fill } from './insights-format';
 
@@ -96,17 +96,6 @@ describe('comparisons', () => {
   });
 });
 
-describe('headline', () => {
-  const totals = (incoming: number, outgoing: number) => ({ ...flowTotals([]), incoming, outgoing, balance: incoming - outgoing });
-  const top = [{ category: 'Fatura', share: .668 }];
-  it('says whether more came in or went out', () => {
-    expect(headline(totals(500, 200), top)).toEqual({ kind: 'surplus', amount: 300, top: top[0] });
-    expect(headline(totals(100, 200), top)).toMatchObject({ kind: 'deficit', amount: 100 });
-    expect(headline(totals(100, 100), top).kind).toBe('even');
-    expect(headline(totals(0, 0), [])).toEqual({ kind: 'empty' });
-    expect(headline(totals(100, 0), [])).toEqual({ kind: 'surplus', amount: 100, top: undefined });
-  });
-});
 
 describe('daily heatmap', () => {
   it('buckets spending into Monday-first weeks and quartile levels', () => {
