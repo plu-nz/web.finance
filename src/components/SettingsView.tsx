@@ -15,6 +15,7 @@ export function SettingsView(props: { store: FinanceStore }) {
     </Card>
     <Show when={s().spreadsheet() || s().token()}>
       <Card class="settings-card">
+        <p class={`connection ${s().connected() ? 'is-connected' : ''}`}><i aria-hidden="true" />{s().connected() ? s().t('connected') : s().t('disconnected')}</p>
         <Show when={s().spreadsheet()}>{(sheet) => <p class="settings-sheet"><span>{s().t('spreadsheet')}</span><strong>{sheet().name}</strong></p>}</Show>
         <Show when={s().connected()}>
           <p class="settings-updated">
