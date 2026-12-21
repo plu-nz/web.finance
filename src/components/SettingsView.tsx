@@ -19,7 +19,7 @@ export function SettingsView(props: { store: FinanceStore }) {
         <Show when={s().connected()}>
           <p class="settings-updated">
             <Show when={s().lastUpdated()} fallback={<span />}>{s().t('updated')} {s().lastUpdated()}</Show>
-            <Button size="sm" variant="outline" disabled={s().busy()} onClick={s().refresh}>{s().busy() ? '…' : `↻ ${s().t('refresh')}`}</Button>
+            <Button size="sm" variant="outline" disabled={s().busy()} onClick={s().refresh}>{s().busy() ? '…' : `${s().t('refresh')}`}</Button>
           </p>
         </Show>
         <div class="settings-actions">
