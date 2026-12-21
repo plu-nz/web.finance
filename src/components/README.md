@@ -12,6 +12,7 @@ Presentational Solid components for the Finance dashboard. Each takes the `store
 - [BankName.tsx](BankName.tsx) draws a bank name in its institution color.
 - [LoadMore.tsx](LoadMore.tsx) reveals the next batch of 50 transactions.
 - [EditSheet.tsx](EditSheet.tsx) uses the shared `Sheet` from `@plunz/storybook` (a modal bottom sheet that follows the on-screen keyboard; the owner sets `open`) to edit a transaction's category and group.
+- [ClassifyTools.tsx](ClassifyTools.tsx) holds the "To review" quick filter, the selection mode and the CSV export; [BatchSheet.tsx](BatchSheet.tsx) classifies the selected transactions in one write. [EditSheet.tsx](EditSheet.tsx) also shows why a category was chosen, a history suggestion and the optional rule.
 - [SettingsView.tsx](SettingsView.tsx) is the Settings tab. The phone navigation between Overview, Transactions, and Settings is the shared `BottomNav` rendered in [App.tsx](../App.tsx).
 - [ConfirmDialog.tsx](ConfirmDialog.tsx) asks before the `ajustes` tab is created.
 

@@ -10,16 +10,18 @@ import { FilterBar, Filters } from './components/Filters';
 import { PeriodPanel, PhonePeriod } from './components/PeriodFilter';
 import { TransactionList } from './components/TransactionList';
 import { TransactionTable } from './components/TransactionTable';
+import { ClassifyTools } from './components/ClassifyTools';
 import { SettingsView } from './components/SettingsView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 
 function TransactionsCard(props: { store: FinanceStore }) {
   const s = () => props.store;
   return <Card class="transactions-card" id="transactions">
-    <div class="section-title"><div><p class="eyebrow">{s().t('activityEyebrow')}</p><h2>{s().t('activity')}</h2></div><span class="count-pill">{s().filtered().length}</span></div>
+    <div class="section-title"><div><p class="eyebrow">{s().t('activityEyebrow')}</p><h2>{s().t('activity')}</h2></div><span class="count-pill">{s().visibleRows().length}</span></div>
     <Filters store={props.store} />
+    <ClassifyTools store={props.store} />
     <TransactionTable store={props.store} />
-    <div class="table-footer"><span>{s().filtered().length} {s().t('rows')}</span><span>{s().t('adjustmentHint')}</span></div>
+    <div class="table-footer"><span>{s().visibleRows().length} {s().t('rows')}</span><span>{s().t('adjustmentHint')}</span></div>
   </Card>;
 }
 
@@ -29,7 +31,7 @@ export default function App() {
   const phoneTitle = () => store.tab() === 'overview' ? t('title') : store.tab() === 'transactions' ? t('activity') : t('settings');
   const navItems = () => [
     { value: 'overview', icon: 'products' as const, label: t('overview') },
-    { value: 'transactions', icon: 'move' as const, label: t('transactions') },
+    { value: 'transactions', icon: 'move' as const, label: `${t('transactions')}${store.reviewCount() ? ` (${store.reviewCount()})` : ''}` },
     { value: 'settings', icon: 'settings' as const, label: t('settings') },
   ];
   const notice = () => <Show when={store.notice()}>
@@ -61,7 +63,8 @@ export default function App() {
             <Show when={store.connected()} fallback={<p class="empty-row">{t('noConnection')}</p>}>
               <PhonePeriod store={store} />
               <FilterBar store={store} />
-              <p class="tx-count">{store.count(store.filtered().length)} {t('rows')}</p>
+              <ClassifyTools store={store} />
+              <p class="tx-count">{store.count(store.visibleRows().length)} {t('rows')}</p>
               <TransactionList store={store} />
               <p class="table-footer">{t('adjustmentHint')}</p>
             </Show>

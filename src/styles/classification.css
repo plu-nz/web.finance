@@ -1,0 +1,28 @@
+/* Classification: review filter, selection mode, "why this category", rules and suggestions. */
+.classify-tools { display: grid; gap: 8px; margin: 0 0 10px; }
+.classify-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.review-chip[aria-pressed="true"] { border-color: var(--orange); color: var(--orange); }
+.select-bar { justify-content: space-between; }
+.select-count { color: var(--muted); font-size: 12px; }
+.check-label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.check-label input { width: 18px; height: 18px; margin: 0; accent-color: var(--green, currentColor); }
+.check-label small { display: block; overflow-wrap: anywhere; color: var(--quiet); font-size: 12px; }
+.plz-sheet .check-label { font-size: 14px; }
+.rule-option { align-items: flex-start; }
+.rule-option input { margin-top: 2px; flex: none; }
+.rule-match { display: grid; gap: 10px; padding-left: 26px; }
+.rule-note { margin: 0; padding-left: 26px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.rule-note strong { color: var(--text); font-weight: 600; }
+.why-line { display: grid; gap: 2px; margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.why-line span { color: var(--quiet); font-size: 11px; letter-spacing: .6px; text-transform: uppercase; }
+.suggestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--muted); font-size: 13px; }
+.suggestion strong { color: var(--text); }
+.review-tag { color: var(--orange); font-style: normal; }
+.tx-check { display: inline-block; width: 16px; height: 16px; margin-right: 8px; border: 1.5px solid var(--muted); vertical-align: -2px; }
+.tx-check[data-checked="true"] { border-color: var(--blue); background: var(--blue); box-shadow: inset 0 0 0 3px var(--bg); }
+.select-cell { width: 28px; padding-right: 0; }
+.why-cell { display: block; max-width: 170px; overflow: hidden; margin-top: 3px; color: var(--quiet); font-size: 9px; text-overflow: ellipsis; }
+.why-cell.is-review { color: var(--orange); }
+.link-button { display: block; max-width: 170px; overflow: hidden; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--blue); font: inherit; font-size: 9px; text-align: left; text-decoration: underline; text-overflow: ellipsis; cursor: pointer; }
+.rule-toggle { margin-left: 6px; font-size: 9px; }
+.rule-toggle input { width: 14px; height: 14px; }

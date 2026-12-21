@@ -12,8 +12,13 @@ export interface Catalog {
 export const emptyCatalog: Catalog = { categories: [], groups: [], summary: new Map() };
 
 interface CategoryInfo { name: string; group: string }
-interface Rule { priority: number; test: (tx: Tx) => boolean; category: string; group: string }
-interface Fallback { category: string; group: string }
+interface Rule { priority: number; test: (tx: Tx) => boolean; category: string; group: string; detail: string }
+interface Fallback { category: string; group: string; detail: string }
+/** Where a classification came from. `detail` is workbook data (not localized): a rule summary, CNAE, person name or adjustment note. */
+export type SourceKind = 'adjustment' | 'rule' | 'cnae' | 'person' | 'fallback' | 'legacy';
+export interface ClassSource { kind: SourceKind; detail: string }
+export interface Classification { category: string; group: string; source: ClassSource }
+interface Adjustment { category: string; group: string; reason: string; date: string }
 /** A `transacoes` row keyed by lowercase header name. */
 export type Tx = Record<string, unknown>;
 
@@ -21,6 +26,10 @@ export interface Classifier {
   catalog: Catalog;
   adjustments: ReadonlyMap<string, { category: string; group: string }>;
   classify(tx: Tx): { category: string; group: string };
+  /** Like `classify`, plus why the category was chosen. */
+  classifyWithSource(tx: Tx): Classification;
+  /** Priority of the `(qualquer)` fallback row, or null when `regras` has none. */
+  fallbackPriority: number | null;
 }
 export type Tabs = Record<string, unknown[][] | undefined>;
 
@@ -72,7 +81,7 @@ function operatorTest(operator: string, expected: unknown): ((actual: unknown) =
   }
 }
 
-interface Parsed { rules: Array<Rule & { special?: 'cnae' }>; fallback: Fallback | null }
+interface Parsed { rules: Array<Rule & { special?: 'cnae' }>; fallback: Fallback | null; fallbackPriority: number | null }
 
 /**
  * Reads `regras`. The `cnae` and `(qualquer)` rows may have their cells shifted left, so they are
@@ -92,36 +101,38 @@ function parseRules(rows: unknown[][]): Parsed {
     if (field === '(qualquer)' || field === 'cnae') {
       const rest = row.slice(iField + 1).filter((cell) => cellText(cell) !== '');
       if (rest.some(isNo)) continue;
-      if (field === 'cnae') { rules.push({ priority, special: 'cnae', test: () => true, category: '', group: '' }); continue; }
+      if (field === 'cnae') { rules.push({ priority, special: 'cnae', test: () => true, category: '', group: '', detail: '' }); continue; }
       const category = cellText(row[iCategory]), group = cellText(row[iGroup]);
-      const value = category ? { category, group } : { category: cellText(rest[0]), group: cellText(rest[1]) };
+      const value = { ...(category ? { category, group } : { category: cellText(rest[0]), group: cellText(rest[1]) }), detail: `#${priority}` };
       if (value.category && (!fallback || priority < fallback.priority)) fallback = { priority, value };
       continue;
     }
     if (!isYes(row[iActive])) continue;
     const check = operatorTest(cellText(row[iOperator]), row[iValue]);
     if (!check) continue;
-    rules.push({ priority, test: (tx) => check(tx[field]), category: cellText(row[iCategory]), group: cellText(row[iGroup]) });
+    const detail = `#${priority} ${cellText(row[iField])} ${cellText(row[iOperator])} ${cellText(row[iValue])}`;
+    rules.push({ priority, test: (tx) => check(tx[field]), category: cellText(row[iCategory]), group: cellText(row[iGroup]), detail });
   }
   rules.sort((a, b) => a.priority - b.priority);
-  return { rules, fallback: fallback ? (fallback as { value: Fallback }).value : null };
+  const chosen = fallback as { priority: number; value: Fallback } | null;
+  return { rules, fallback: chosen ? chosen.value : null, fallbackPriority: chosen ? chosen.priority : null };
 }
 
 /** Builds the classification engine from the workbook tabs (all optional, keyed by lowercase tab name). */
 export function buildClassifier(tabs: Tabs): Classifier {
   const { list, catalog } = parseCategories(tabs.categorias ?? []);
   const groupOf = new Map(list.map((item) => [item.name.toLowerCase(), item.group]));
-  const { rules, fallback } = parseRules(tabs.regras ?? []);
+  const { rules, fallback, fallbackPriority } = parseRules(tabs.regras ?? []);
 
-  const adjustments = new Map<string, { category: string; group: string }>();
+  const adjustments = new Map<string, Adjustment>();
   // Rows are only appended, so the last row for a transaction is the newest.
   for (const row of table(tabs.ajustes ?? [], true)) {
     const id = cellText(row.transaction_id);
-    if (id) adjustments.set(id, { category: cellText(row.categoria), group: cellText(row.grupo) });
+    if (id) adjustments.set(id, { category: cellText(row.categoria), group: cellText(row.grupo), reason: cellText(row.motivo), date: adjustmentDate(row.criado_em) });
   }
-  const people = new Map<string, string>();
+  const people = new Map<string, { category: string; name: string }>();
   for (const row of table(tabs.pessoas ?? [], true)) {
-    if (cellText(row.documento) && cellText(row.categoria_padrao)) people.set(keyOf(row.documento), cellText(row.categoria_padrao));
+    if (cellText(row.documento) && cellText(row.categoria_padrao)) people.set(keyOf(row.documento), { category: cellText(row.categoria_padrao), name: cellText(row.nome) });
   }
   const cnaeByCompany = new Map<string, string>();
   for (const row of table(tabs.empresas ?? [], true)) {
@@ -129,13 +140,14 @@ export function buildClassifier(tabs: Tabs): Classifier {
     if (cellText(row.cnpj) && code) cnaeByCompany.set(keyOf(row.cnpj), code);
   }
   const prefixes = table(tabs.cnae_categoria ?? [], true).map((row) => ({
-    prefix: cellText(row.prefixo_cnae).replace(/\D/g, '').replace(/^0+(?=\d)/, ''), category: cellText(row.categoria), group: cellText(row.grupo),
+    prefix: cellText(row.prefixo_cnae).replace(/\D/g, '').replace(/^0+(?=\d)/, ''), category: cellText(row.categoria), group: cellText(row.grupo), description: cellText(row.descricao),
   })).filter((item) => item.prefix && item.category).sort((a, b) => b.prefix.length - a.prefix.length);
   const retired = list.find((item) => item.group.toLowerCase() === reserveGroup && /^retirad/i.test(plain(item.name)));
 
   const cnaeMatch = (tx: Tx) => {
     const code = cnaeByCompany.get(keyOf(tx.documento_contraparte));
-    return code ? prefixes.find((item) => code.startsWith(item.prefix)) : undefined;
+    const hit = code ? prefixes.find((item) => code.startsWith(item.prefix)) : undefined;
+    return hit && code ? { ...hit, code } : undefined;
   };
 
   /** Applies the "A / B" convention, the group lookup in `categorias` and the reserve inflow case. */
@@ -151,25 +163,36 @@ export function buildClassifier(tabs: Tabs): Classifier {
   }
 
   return {
-    catalog, adjustments,
-    classify(tx) {
-      const base = automatic(tx);
-      const change = adjustments.get(cellText(tx.transaction_id));
-      if (!change) return base;
-      const category = change.category || base.category;
-      return { category, group: change.group || (change.category ? groupOf.get(change.category.toLowerCase()) : '') || base.group };
-    },
+    catalog, adjustments, fallbackPriority,
+    classify(tx) { const { category, group } = classifyWithSource(tx); return { category, group }; },
+    classifyWithSource,
   };
-  function automatic(tx: Tx): { category: string; group: string } {
-      for (const rule of rules) {
-        if (rule.special === 'cnae') {
-          const hit = cnaeMatch(tx);
-          if (hit) return resolve(hit.category, hit.group, tx);
-        } else if (rule.test(tx)) return resolve(rule.category, rule.group, tx);
-      }
-      const person = people.get(keyOf(tx.documento_contraparte));
-      if (person && cellText(tx.documento_contraparte)) return resolve(person, '', tx);
-      if (fallback) return resolve(fallback.category, fallback.group, tx);
-      return resolve('', '', tx);
+  function classifyWithSource(tx: Tx): Classification {
+    const base = automatic(tx);
+    const change = adjustments.get(cellText(tx.transaction_id));
+    if (!change) return base;
+    const category = change.category || base.category;
+    const group = change.group || (change.category ? groupOf.get(change.category.toLowerCase()) : '') || base.group;
+    return { category, group, source: { kind: 'adjustment', detail: [change.date, change.reason].filter(Boolean).join(' · ') } };
   }
+  function automatic(tx: Tx): Classification {
+    const done = (resolved: { category: string; group: string }, source: ClassSource) => ({ ...resolved, source });
+    for (const rule of rules) {
+      if (rule.special === 'cnae') {
+        const hit = cnaeMatch(tx);
+        if (hit) return done(resolve(hit.category, hit.group, tx), { kind: 'cnae', detail: [hit.code, hit.description].filter(Boolean).join(' · ') });
+      } else if (rule.test(tx)) return done(resolve(rule.category, rule.group, tx), { kind: 'rule', detail: rule.detail });
+    }
+    const person = people.get(keyOf(tx.documento_contraparte));
+    if (person && cellText(tx.documento_contraparte)) return done(resolve(person.category, '', tx), { kind: 'person', detail: person.name });
+    if (fallback) return done(resolve(fallback.category, fallback.group, tx), { kind: 'fallback', detail: fallback.detail });
+    return done(resolve('', '', tx), { kind: 'fallback', detail: '' });
+  }
+}
+
+/** `criado_em` as YYYY-MM-DD: ISO text or a spreadsheet date serial. */
+function adjustmentDate(value: unknown): string {
+  const text = cellText(value);
+  if (/^\d+(\.\d+)?$/.test(text)) return new Date(Date.UTC(1899, 11, 30) + Number(text) * 86_400_000).toISOString().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : text;
 }

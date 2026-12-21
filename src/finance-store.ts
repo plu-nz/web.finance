@@ -1,8 +1,11 @@
 import { createEffect, createMemo, createSignal, onSettled } from 'solid-js';
 import type { useLocale } from './locale';
 import { clearSession, restoreSession, saveSession } from './session';
-import { SheetsError, createAdjustmentsSheet, readWorkbook, saveAdjustment, type SheetSettings, type Transaction } from './sheets';
-import { emptyCatalog, type Catalog } from './classify';
+import { SheetsError, adjustmentRows, appendRule, createAdjustmentsSheet, parseWorkbook, readWorkbook, saveAdjustments, type SheetSettings, type Transaction } from './sheets';
+import { emptyCatalog, type Catalog, type SourceKind, type Tabs } from './classify';
+import { buildRuleRow, canCreateRules, isoDay, nextRulePriority, sharedRuleChoice, withAdjustments, withRule, type RuleChoice } from './rules';
+import { needsReview, reviewCount as countReview } from './review';
+import { downloadText, toCsv } from './export';
 import { presetRange, type Preset } from './period';
 import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
@@ -64,6 +67,11 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const [tab, setTab] = createSignal<Tab>('overview');
   const [confirmOpen, setConfirmOpen] = createSignal(false);
   const [visible, setVisible] = createSignal(pageSize);
+  // Classification: raw workbook cells (to reclassify locally), the review filter and the batch selection.
+  const [tabs, setTabs] = createSignal<Tabs | null>(null);
+  const [reviewOnly, setReviewOnly] = createSignal(false);
+  const [selecting, setSelecting] = createSignal(false);
+  const [selected, setSelected] = createSignal(new Set<string>());
   let confirmResolve: ((accepted: boolean) => void) | null = null;
   let pendingToken: Promise<TokenState> | null = null;
   let silentFailedFor = '';
@@ -80,9 +88,13 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const totals = createMemo(() => summarize(filtered(), catalog().summary));
   // The chart shows months, so it ignores the period but keeps the other filters.
   const chart = createMemo(() => monthlySeries(filterTransactions(transactions(), { ...filters(), from: '', to: '' }, locale()), 8, catalog().summary));
-  const page = createMemo(() => paginate(filtered(), visible()));
+  // Rows the transactions list shows: the filters, narrowed to the ones still to review when that toggle is on.
+  const visibleRows = createMemo(() => reviewOnly() ? filtered().filter(needsReview) : filtered());
+  const page = createMemo(() => paginate(visibleRows(), visible()));
+  const reviewCount = createMemo(() => countReview(transactions()));
+  const rulesEnabled = createMemo(() => canCreateRules(tabs()));
   // A new filter starts again from the first page.
-  createEffect(() => filters(), () => { setVisible(pageSize); });
+  createEffect(() => [filters(), reviewOnly()], () => { setVisible(pageSize); });
   const loadMore = () => setVisible((current) => current + pageSize);
 
   const number = (value: number) => formatNumber(locale(), value);
@@ -127,7 +139,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     if (next) saveSession(next); else clearSession();
   }
   function clearFinanceData() {
-    storeToken(null); setTransactions([]); setCatalog(emptyCatalog); setDrafts({}); setLastUpdated('');
+    storeToken(null); setTransactions([]); setCatalog(emptyCatalog); setTabs(null); setSelected(new Set<string>()); setDrafts({}); setLastUpdated('');
   }
   function authExpired() {
     clearFinanceData(); showNotice(t('authExpired'), 'error');
@@ -198,7 +210,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     try {
       const workbook = await authed((current) => readWorkbook(current), spreadsheetId, currentToken);
       if (!token()) return;
-      setCatalog(workbook.catalog);
+      setCatalog(workbook.catalog); setTabs(workbook.tabs ?? null);
       // A preset follows the calendar, so a refresh recomputes it for today.
       if (filters().preset) setPreset(filters().preset as Preset);
       setTransactions(workbook.rows.sort((a, b) => b.date.localeCompare(a.date)));
@@ -239,7 +251,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
               if (result.action !== pickerApi.Action.PICKED || !result.docs?.[0]) return;
               const selection = { id: result.docs[0].id, name: result.docs[0].name || 'Google Sheet' };
               setSpreadsheet(selection);
-              setTransactions([]); setCatalog(emptyCatalog); setDrafts({});
+              setTransactions([]); setCatalog(emptyCatalog); setTabs(null); setSelected(new Set<string>()); setDrafts({});
               if (rememberSheet()) { try { localStorage.setItem(sheetStorageKey, JSON.stringify(selection)); } catch { /* File selection is still active for this session. */ } }
               else { try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ } }
               void loadRows(currentToken, selection.id);
@@ -275,7 +287,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   }
 
   function forgetSpreadsheet() {
-    clearSession(); setSpreadsheet(null); setTransactions([]); setCatalog(emptyCatalog); setDrafts({}); setLastUpdated('');
+    clearSession(); setSpreadsheet(null); setTransactions([]); setCatalog(emptyCatalog); setTabs(null); setSelected(new Set<string>()); setDrafts({}); setLastUpdated('');
     try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ }
     showNotice(t('forgottenNotice'), 'info');
   }
@@ -298,29 +310,106 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     setDrafts((current) => { const next = { ...current }; delete next[row.id]; return next; });
   }
 
-  /** Saves a row's draft as an adjustment. Resolves true when it was written. */
-  async function save(row: Transaction): Promise<boolean> {
+  /**
+   * Appends the adjustments (and an optional rule) and returns the outcome. Keeps the create-on-first-save flow for
+   * the `ajustes` tab. A rule that fails after the adjustments were written is reported in `ruleError`, not thrown.
+   */
+  async function commit(ids: string[], category: string, group: string, rule?: RuleChoice): Promise<{ status: 'saved' | 'created' | 'declined'; ruleRow?: string[]; ruleError?: unknown }> {
+    let created = false;
+    try {
+      await authed((current) => saveAdjustments(current, ids, category, group));
+    } catch (error) {
+      if (!(error instanceof SheetsError) || error.code !== 'MISSING_ADJUSTMENTS_SHEET') throw error;
+      if (!(await askCreateSheet())) return { status: 'declined' };
+      await authed(async (current) => { await createAdjustmentsSheet(current); await saveAdjustments(current, ids, category, group); });
+      created = true;
+    }
+    let ruleRow: string[] | undefined, ruleError: unknown;
+    if (rule && rulesEnabled()) {
+      const row = buildRuleRow(nextRulePriority(tabs()?.regras), rule, category, group, isoDay());
+      try { await authed((current) => appendRule(current, row)); ruleRow = row; } catch (error) { ruleError = error; }
+    }
+    applyLocally(ids, category, group, ruleRow);
+    return { status: created ? 'created' : 'saved', ruleRow, ruleError };
+  }
+  /** Reclassifies every row with the new adjustments and rule, so similar rows update without reading the sheet again. */
+  function applyLocally(ids: string[], category: string, group: string, ruleRow?: string[]) {
+    const current = tabs();
+    if (current?.transacoes) {
+      const next = withAdjustments(ruleRow ? withRule(current, ruleRow) : current, adjustmentRows(ids, category, group));
+      setTabs(next);
+      setTransactions(parseWorkbook(next).rows.sort((a, b) => b.date.localeCompare(a.date)));
+    } else {
+      const set = new Set(ids);
+      setTransactions((rows) => rows.map((item) => set.has(item.id) ? { ...item, category, group, review: false, source: { kind: 'adjustment' as const, detail: '' } } : item));
+    }
+  }
+  function reportCommit(result: Awaited<ReturnType<typeof commit>>, plain: string) {
+    if (result.ruleError) {
+      const error = result.ruleError;
+      if (error instanceof SheetsError && (error.code === 'AUTH' || error.code === 'NO_ACCESS')) reportSheetError(error, 'saveError');
+      else showNotice(t('ruleSaveError'), 'error');
+      return;
+    }
+    showNotice(result.status === 'created' ? t('createdNotice') : result.ruleRow ? t('ruleSaved') : plain, 'success');
+  }
+
+  /** Saves a row's draft as an adjustment, with an optional rule. Resolves true when it was written. */
+  async function save(row: Transaction, options: { rule?: RuleChoice } = {}): Promise<boolean> {
     const draft = draftFor(row);
     const category = draft.category.trim();
     if (!category) { showNotice(t('categoryRequired'), 'error'); return false; }
     if (!settings()) { authExpired(); return false; }
     setSavingId(row.id);
     try {
-      let created = false;
-      try {
-        await authed((current) => saveAdjustment(current, row.id, category, draft.group));
-      } catch (error) {
-        if (!(error instanceof SheetsError) || error.code !== 'MISSING_ADJUSTMENTS_SHEET') throw error;
-        if (!(await askCreateSheet())) { showNotice(t('createDeclined'), 'info'); return false; }
-        await authed(async (current) => { await createAdjustmentsSheet(current); await saveAdjustment(current, row.id, category, draft.group); });
-        created = true;
-      }
-      setTransactions((current) => current.map((item) => item.id === row.id ? { ...item, category, group: draft.group } : item));
+      const result = await commit([row.id], category, draft.group, options.rule);
+      if (result.status === 'declined') { showNotice(t('createDeclined'), 'info'); return false; }
       setDrafts((current) => { const next = { ...current }; delete next[row.id]; return next; });
-      showNotice(created ? t('createdNotice') : t('saved'), 'success');
-      return true;
+      reportCommit(result, t('saved'));
+      return !result.ruleError;
     } catch (error) { reportSheetError(error, 'saveError'); return false; }
     finally { setSavingId(''); }
+  }
+
+  // Batch classification and export.
+  const selectedRows = createMemo(() => transactions().filter((row) => selected().has(row.id)));
+  const batchRule = createMemo(() => rulesEnabled() ? sharedRuleChoice(selectedRows()) : null);
+  function startSelecting(on: boolean) { setSelecting(on); if (!on) setSelected(new Set<string>()); }
+  function toggleSelected(id: string) {
+    setSelected((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
+  }
+  /** Selects every row of the shown pages, or clears them all when they are all selected already. */
+  function selectAllShown() {
+    const ids = page().shown.map((row) => row.id);
+    setSelected((current) => ids.every((id) => current.has(id)) ? new Set([...current].filter((id) => !ids.includes(id))) : new Set([...current, ...ids]));
+  }
+  async function saveBatch(category: string, group: string, withRule: boolean): Promise<boolean> {
+    const name = category.trim();
+    const ids = selectedRows().map((row) => row.id);
+    if (!name) { showNotice(t('categoryRequired'), 'error'); return false; }
+    if (!ids.length) return false;
+    if (!settings()) { authExpired(); return false; }
+    setSavingId('batch');
+    try {
+      const result = await commit(ids, name, group, withRule ? batchRule() ?? undefined : undefined);
+      if (result.status === 'declined') { showNotice(t('createDeclined'), 'info'); return false; }
+      setDrafts((current) => { const next = { ...current }; for (const id of ids) delete next[id]; return next; });
+      setSelected(new Set<string>()); setSelecting(false);
+      reportCommit(result, `${count(ids.length)} ${t('batchSaved')}`);
+      return !result.ruleError;
+    } catch (error) { reportSheetError(error, 'saveError'); return false; }
+    finally { setSavingId(''); }
+  }
+  const sourceKeys = { adjustment: 'sourceAdjustment', rule: 'sourceRule', cnae: 'sourceCnae', person: 'sourcePerson', fallback: 'sourceFallback', legacy: 'sourceLegacy' } as const satisfies Record<SourceKind, Parameters<typeof t>[0]>;
+  /** "Rule: #10 mcc igual 5411", localized label plus workbook detail. Empty when the row has no source. */
+  function sourceText(row: Transaction): string {
+    if (!row.source) return '';
+    const label = t(sourceKeys[row.source.kind]);
+    return row.source.detail ? `${label}: ${row.source.detail}` : label;
+  }
+  function exportCsv() {
+    const csv = toCsv(visibleRows(), { headers: [t('date'), t('description'), t('csvMerchant'), t('csvBank'), t('csvAccount'), t('amount'), t('category'), t('group'), t('csvSource')], source: sourceText });
+    downloadText(`finance-${isoDay()}.csv`, csv);
   }
 
   onSettled(() => {
@@ -347,6 +436,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setPreset, setRange, periodText, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
     connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, page, loadMore,
+    visibleRows, reviewOnly, setReviewOnly, reviewCount, rulesEnabled, selecting, startSelecting, selected, selectedRows, toggleSelected, selectAllShown, batchRule, saveBatch, sourceText, exportCsv,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,
   };
 }

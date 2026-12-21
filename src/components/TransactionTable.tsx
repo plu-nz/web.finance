@@ -1,7 +1,9 @@
-import { For, Show } from 'solid-js';
+import { For, Show, createSignal } from 'solid-js';
 import { Button } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import { BankName } from './BankName';
+import { ruleChoices } from '../rules';
+import { suggestFor } from '../review';
 import { LoadMore } from './LoadMore';
 
 /** Desktop layout: an editable table. */
@@ -11,18 +13,25 @@ export function TransactionTable(props: { store: FinanceStore }) {
   return <>
   <div class="table-scroll">
     <table>
-      <thead><tr><th>{t('description')}</th><th>{t('date')}</th><th>{t('account')}</th><th>{t('amount')}</th><th>{t('category')}</th><th>{t('group')}</th><th><span class="visually-hidden">{t('save')}</span></th></tr></thead>
+      <thead><tr><Show when={s().selecting()}><th class="select-cell"><input type="checkbox" aria-label={t('selectAll')} checked={s().page().shown.length > 0 && s().page().shown.every((row) => s().selected().has(row.id))} onChange={s().selectAllShown} /></th></Show><th>{t('description')}</th><th>{t('date')}</th><th>{t('account')}</th><th>{t('amount')}</th><th>{t('category')}</th><th>{t('group')}</th><th><span class="visually-hidden">{t('save')}</span></th></tr></thead>
       <tbody>
-        <Show when={s().filtered().length} fallback={<tr><td colspan="7" class="empty-row">{s().connected() ? t('noRows') : t('noConnection')}</td></tr>}>
+        <Show when={s().visibleRows().length} fallback={<tr><td colspan="8" class="empty-row">{s().connected() ? t('noRows') : t('noConnection')}</td></tr>}>
           <For each={s().page().shown}>{(row) => {
             const draft = () => s().draftFor(row);
+            const [makeRule, setMakeRule] = createSignal(false);
+            const choice = () => s().rulesEnabled() ? ruleChoices(row)[0] : undefined;
+            const hint = () => suggestFor(s().transactions(), row);
             return <tr>
+              <Show when={s().selecting()}><td class="select-cell"><input type="checkbox" aria-label={`${t('selectRow')}: ${row.description}`} checked={s().selected().has(row.id)} onChange={() => s().toggleSelected(row.id)} /></td></Show>
               <td class="description-cell"><strong>{row.description || '—'}</strong><small>{row.id.slice(0, 10)}</small></td>
               <td class="date-cell">{s().date(row.date)}</td><td class="bank-cell"><BankName name={row.account} color={row.color} /><Show when={row.accountLabel}><small>{row.accountLabel}</small></Show></td>
               <td class={`amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}>{row.amount >= 0 ? '+' : '−'} {s().number(Math.abs(row.amount))}</td>
-              <td><input class="table-input" aria-label={`${t('category')}: ${row.description}`} value={draft().category} onInput={(event) => s().changeDraft(row, 'category', event.currentTarget.value)} /></td>
+              <td title={s().sourceText(row)}><input class="table-input" aria-label={`${t('category')}: ${row.description}`} value={draft().category} onInput={(event) => s().changeDraft(row, 'category', event.currentTarget.value)} />
+                <small class={row.review ? 'why-cell is-review' : 'why-cell'}>{s().sourceText(row)}</small>
+                <Show when={hint()}>{(suggestion) => <button type="button" class="link-button" onClick={() => { s().changeDraft(row, 'category', suggestion().category); if (suggestion().group) s().changeDraft(row, 'group', suggestion().group); }}>{t('suggestion')}: {suggestion().category}</button>}</Show></td>
               <td><select class="table-input group-select" aria-label={`${t('group')}: ${row.description}`} value={draft().group} onChange={(event) => s().changeDraft(row, 'group', event.currentTarget.value)}><For each={s().groupOptions(draft().group)}>{(group) => <option value={group.value}>{group.label ? t(group.label) : group.value}</option>}</For></select></td>
-              <td><Button size="sm" variant="ghost" disabled={s().savingId() === row.id} onClick={() => void s().save(row)}>{s().savingId() === row.id ? t('saving') : t('save')}</Button></td>
+              <td><Button size="sm" variant="ghost" disabled={s().savingId() === row.id} onClick={() => void s().save(row, { rule: makeRule() ? choice() : undefined })}>{s().savingId() === row.id ? t('saving') : t('save')}</Button>
+                <Show when={choice()}><label class="check-label rule-toggle" title={`${t('makeRuleHint')}: ${choice()!.value}`}><input type="checkbox" checked={makeRule()} onChange={(event) => setMakeRule(event.currentTarget.checked)} aria-label={`${t('applyFuture')}: ${row.description}`} />{t('makeRule')}</label></Show></td>
             </tr>;
           }}</For>
         </Show>

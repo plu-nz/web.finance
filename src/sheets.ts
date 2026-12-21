@@ -1,4 +1,4 @@
-import { buildClassifier, emptyCatalog, type Catalog, type Tabs, type Tx } from './classify';
+import { buildClassifier, emptyCatalog, type Catalog, type ClassSource, type Tabs, type Tx } from './classify';
 import { cellText, headerNames, keyOf, plain, table } from './cells';
 import { readableColor } from './colors';
 
@@ -16,6 +16,13 @@ export interface Transaction {
   accountLabel?: string;
   /** Bank name color: a validated `#rrggbb` that is readable on the dark interface. */
   color?: string;
+  /** Classification: why the category was chosen, and whether it still needs a human look (fallback, or empty in the legacy layout). */
+  source?: ClassSource;
+  review?: boolean;
+  /** Counterparty document (`documento_contraparte`), for rules and suggestions. */
+  document?: string;
+  /** Merchant name (`estabelecimento`), when the workbook has it. */
+  merchant?: string;
 }
 export interface SheetSettings {
   spreadsheetId: string;
@@ -46,7 +53,7 @@ export const transactionSheet = 'classificado';
 export const workbookSheets = { transactions: 'transacoes', accounts: 'contas' } as const;
 /** Optional tabs read next to the transactions, by layout. */
 const workbookTabs = ['transacoes', 'contas', 'instituicoes', 'categorias', 'regras', 'pessoas', 'empresas', 'cnae_categoria', 'ajustes'] as const;
-const workbookColumns: Record<string, string> = { transacoes: 'A:Q', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', classificado: 'A:M' };
+const workbookColumns: Record<string, string> = { transacoes: 'A:S', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', classificado: 'A:M' };
 export const requiredWorkbookHeaders = ['transaction_id', 'data', 'valor'] as const;
 export const adjustmentSheet = 'ajustes';
 export const requiredTransactionHeaders = ['Transaction ID', 'Data', 'Valor com Sinal', 'Grupo', 'Categoria'] as const;
@@ -138,6 +145,7 @@ export function parseTransactions(transactionRows: unknown[][], adjustmentRows: 
     const id = String(row['Transaction ID'] ?? '');
     const change = changes.get(id);
     const date = dateCell(row.Data);
+    const category = String(change?.categoria || row.Categoria || '');
     return {
       id,
       date,
@@ -146,8 +154,10 @@ export function parseTransactions(transactionRows: unknown[][], adjustmentRows: 
       description: String(row.Descrição || ''),
       type: String(row['Tipo Original'] || ''),
       group: String(change?.grupo || row.Grupo || ''),
-      category: String(change?.categoria || row.Categoria || ''),
+      category,
       amount: Number(row['Valor com Sinal'] || 0),
+      source: change ? { kind: 'adjustment' as const, detail: String(change.motivo || '') } : { kind: 'legacy' as const, detail: '' },
+      review: !category,
     };
   }).filter((row) => row.id);
 }
@@ -159,7 +169,8 @@ export function detectLayout(titles: string[]): 'workbook' | 'legacy' | null {
   return has(transactionSheet) ? 'legacy' : null;
 }
 
-export interface Workbook { rows: Transaction[]; catalog: Catalog }
+/** `tabs` keeps the raw cells so a new rule or adjustment can be applied locally and every row reclassified. */
+export interface Workbook { rows: Transaction[]; catalog: Catalog; tabs?: Tabs }
 
 /** Bank names and colors by `connection_id`, from `instituicoes`. */
 function institutions(rows: unknown[][] | undefined): Map<string, { name: string; color: string }> {
@@ -195,16 +206,19 @@ export function parseWorkbook(tabs: Tabs): Workbook {
     const account = accounts.get(keyOf(row.account_id));
     const bank = account ? banks.get(account.connection) : undefined;
     const name = bank?.name || account?.label || '';
-    const { category, group } = classifier.classify(row);
+    const { category, group, source } = classifier.classifyWithSource(row);
     const item: Transaction = {
       id, date, month: date.slice(0, 7), account: name, description: cellText(row.descricao),
       type: cellText(row.operation_type), group, category, amount: toNumber(row.valor),
+      source, review: source.kind === 'fallback',
     };
+    if (cellText(row.documento_contraparte)) item.document = cellText(row.documento_contraparte);
+    if (cellText(row.estabelecimento)) item.merchant = cellText(row.estabelecimento);
     if (account?.label && account.label !== name) item.accountLabel = account.label;
     if (bank?.color) item.color = bank.color;
     return item;
   }).filter((item) => item.id);
-  return { rows: result, catalog: classifier.catalog };
+  return { rows: result, catalog: classifier.catalog, tabs };
 }
 
 /** Legacy `classificado` workbook, with bank colors when an `instituicoes` tab matches `Banco/Conexão`. */
@@ -215,7 +229,7 @@ export function parseLegacy(tabs: Tabs): Workbook {
     const color = byName.get(plain(row.account));
     if (color) row.color = color;
   }
-  return { rows, catalog: emptyCatalog };
+  return { rows, catalog: emptyCatalog, tabs };
 }
 
 export async function readWorkbook(settings: SheetSettings): Promise<Workbook> {
@@ -245,11 +259,17 @@ async function writeAdjustmentHeaders(settings: SheetSettings): Promise<void> {
   }
 }
 
+/** Rows appended to `ajustes`: one per transaction, all with the same category and group. */
+export function adjustmentRows(transactionIds: string[], category: string, group: string, now = new Date()): string[][] {
+  const stamp = now.toISOString();
+  return transactionIds.map((id) => [id, category, group, 'Updated in Finance', stamp]);
+}
+
 /**
- * Appends one adjustment row. Throws `MISSING_ADJUSTMENTS_SHEET` when the tab does not exist.
+ * Appends adjustment rows in one request. Throws `MISSING_ADJUSTMENTS_SHEET` when the tab does not exist.
  * An existing but empty tab gets its header row first, so the row is not read as the header.
  */
-export async function saveAdjustment(settings: SheetSettings, transactionId: string, category: string, group: string): Promise<void> {
+export async function saveAdjustments(settings: SheetSettings, transactionIds: string[], category: string, group: string): Promise<void> {
   const probe = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A1:E1`);
   const head = await fetch(probe, { headers: authorization(settings), cache: 'no-store' });
   if (!head.ok) {
@@ -264,12 +284,34 @@ export async function saveAdjustment(settings: SheetSettings, transactionId: str
   const response = await fetch(url, {
     method: 'POST',
     headers: { ...authorization(settings), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ values: [[transactionId, category, group, 'Updated in Finance', new Date().toISOString()]] }),
+    body: JSON.stringify({ values: adjustmentRows(transactionIds, category, group) }),
     cache: 'no-store',
   });
   if (!response.ok) {
     const code = await failure(response, 'WRITE');
     throw new SheetsError(code === 'MISSING_SHEET' ? 'MISSING_ADJUSTMENTS_SHEET' : code);
+  }
+}
+
+/** Appends one adjustment row. */
+export function saveAdjustment(settings: SheetSettings, transactionId: string, category: string, group: string): Promise<void> {
+  return saveAdjustments(settings, [transactionId], category, group);
+}
+
+/** Appends one row to `regras` (A:I). RAW keeps digit-only documents as text. Existing rows are never touched. */
+export async function appendRule(settings: SheetSettings, row: string[]): Promise<void> {
+  const url = valuesUrl(settings, `${quoteSheet('regras')}!A:I`, ':append');
+  url.searchParams.set('valueInputOption', 'RAW');
+  url.searchParams.set('insertDataOption', 'INSERT_ROWS');
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { ...authorization(settings), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ values: [row] }),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const code = await failure(response, 'WRITE');
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
   }
 }
 
