@@ -8,6 +8,7 @@ Read this file and `README.md` before changing the product. For shared behavior,
 - `src/finance-store.ts` owns Google OAuth, Picker, the token session, Sheets loading and saving, filters, drafts, and notices. Components in `src/components/` take its `store` and hold no session or Sheets logic.
 - `src/transactions.ts` and `src/format.ts` hold the pure, tested filtering, totals, grouping, pagination, and formatting helpers.
 - `src/sheets.ts` detects the workbook layout (`transacoes` and `contas`, or legacy `classificado`), reads the tabs in one batch, maps them to typed transactions and appends category adjustments through the Google Sheets API. `src/classify.ts` is the pure classification engine (ajustes, regras, pessoas, fallback), `src/cells.ts` normalizes raw cells and `src/colors.ts` validates bank colors and enforces contrast.
+- A transaction has one model: `document` (counterparty document), `counterparty` (display name from `empresas`/`pessoas`), `merchant`, `billDue`, `accountId`, `cardFinal`, `installment`, `source` and `review`, all mapped in `parseWorkbook`. After a rule or adjustment is saved, `parseWorkbook` runs again on the kept raw tabs so no field is lost.
 - `src/locale.ts` and `src/locale-preference.ts` own English, Portuguese, Spanish, system-language selection, and the shared PLUNZ locale cookie.
 - `src/style.css` contains responsive product styles layered over the pinned `@plunz/storybook` styles.
 - `public/` contains product icons. Vite generates the PWA manifest and service worker.

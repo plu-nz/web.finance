@@ -185,3 +185,15 @@ describe('merchant', () => {
     expect(byId(parseWorkbook(withRule({ ...tabs, transacoes: [txHeader, tx('z', { documento_contraparte: 394460005887 })] }, row)).rows, 'z').category).toBe('Mercado');
   });
 });
+
+describe('merged transaction model', () => {
+  it('keeps document, counterparty name, merchant, bill due, account and card after a rule reclassifies', () => {
+    const head = [...txHeader, 'cartao_final', 'estabelecimento', 'fatura_vencimento'];
+    const extra = { documento_contraparte: '22222222000191', cartao_final: '1234', estabelecimento: 'Loja X', fatura_vencimento: '2027-01-10', descricao: 'Compra Y' };
+    const base = { ...tabs, transacoes: [head, [...tx('m1', extra), '1234', 'Loja X', '2027-01-10']] };
+    const rule = buildRuleRow(91, { field: 'descricao', value: 'Compra Y' }, 'Mercado', 'Compra no cartão', 'd');
+    const next = parseWorkbook(withRule(base, rule)).rows[0];
+    expect(next.category).toBe('Mercado');
+    expect(next).toMatchObject({ document: '22222222000191', counterparty: 'Mercado X', merchant: 'Loja X', billDue: '2027-01-10', accountId: 'a1', cardFinal: '1234' });
+  });
+});
