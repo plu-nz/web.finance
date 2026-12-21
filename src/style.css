@@ -82,7 +82,11 @@ button, input, select { font: inherit; }
 .legend span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 9px; }
 .legend i { width: 8px; height: 8px; }
 .legend-income,.bar-income { background: var(--green); }
-.legend-expense,.bar-expense { background: #555; }
+.legend-expense,.bar-expense { background: var(--orange); }
+.legend-invested,.bar-invested { background: var(--blue); }
+.bar-stack { display: flex; height: 100%; flex-direction: column; justify-content: flex-end; }
+.detail-expense { color: var(--orange); }
+.detail-invested { color: var(--blue); }
 .chart { display: flex; min-height: 145px; align-items: stretch; gap: clamp(12px,5vw,48px); overflow: auto hidden; padding: 7px 4px 0; border-bottom: 1px solid var(--border); }
 .month-column { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; display: flex; width: 36px; flex: 0 0 36px; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; }
 .month-column:focus-visible { outline-offset: -2px; border-radius: 4px; }

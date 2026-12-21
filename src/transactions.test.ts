@@ -50,6 +50,19 @@ describe('monthlySeries', () => {
     expect(series[1]).toMatchObject({ income: 200, expense: 50, max: 200 });
     expect(monthlySeries(rows, 1).map((m) => m.month)).toEqual(['2026-03']);
   });
+  it('stacks the net invested amount on spending and scales to the taller bar', () => {
+    const series = monthlySeries([
+      ...rows,
+      tx('e', { date: '2026-03-12', group: 'Investimento', amount: -300 }),
+      tx('f', { date: '2026-03-20', group: 'Investimento', amount: 100 }),
+    ]);
+    expect(series[0]).toMatchObject({ month: '2026-02', invested: 100 });
+    expect(series[1]).toMatchObject({ income: 200, expense: 50, invested: 200, max: 250 });
+  });
+  it('shows no invested amount for a month that took more out than it put in', () => {
+    const series = monthlySeries([tx('g', { group: 'Investimento', amount: 500 })]);
+    expect(series[0]).toMatchObject({ invested: 0, max: 1 });
+  });
   it('never uses a zero scale', () => {
     expect(monthlySeries([])).toEqual([]);
     expect(monthlySeries([tx('z', { group: 'Reserva' })])[0].max).toBe(1);

@@ -45,22 +45,27 @@ export function summarize(rows: Transaction[], summary?: SummaryMap): { incoming
   return { incoming, outgoing, balance: incoming - outgoing };
 }
 
-export interface MonthTotals { month: string; income: number; expense: number; max: number }
-/** Income and spending for the latest `limit` months, oldest first. `max` is the shared bar scale. */
+export interface MonthTotals { month: string; income: number; expense: number; invested: number; max: number }
+/**
+ * Income, spending and net invested for the latest `limit` months, oldest first. Invested is the money put into the
+ * Investimento group minus what came back from it (never below zero), and it stacks on top of spending. `max` is the
+ * shared bar scale: the taller of income and spending plus invested.
+ */
 export function monthlySeries(rows: Transaction[], limit = 8, summary?: SummaryMap): MonthTotals[] {
-  const data = new Map<string, { income: number; expense: number }>();
+  const data = new Map<string, { income: number; expense: number; invested: number }>();
   for (const row of rows) {
     if (!row.month) continue;
-    const item = data.get(row.month) || { income: 0, expense: 0 };
+    const item = data.get(row.month) || { income: 0, expense: 0, invested: 0 };
     if (isIncome(row, summary)) item.income += Math.abs(row.amount);
     else if (isSpending(row, summary)) item.expense += Math.abs(row.amount);
+    else if (row.group === 'Investimento') item.invested -= row.amount;
     data.set(row.month, item);
   }
-  const entries = [...data.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-limit);
-  const maximum = Math.max(1, ...entries.flatMap(([, item]) => [item.income, item.expense]));
-  return entries.map(([month, item]) => ({ month, ...item, max: maximum }));
+  const entries = [...data.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-limit)
+    .map(([month, item]) => ({ month, ...item, invested: Math.max(0, item.invested) }));
+  const maximum = Math.max(1, ...entries.flatMap((item) => [item.income, item.expense + item.invested]));
+  return entries.map((item) => ({ ...item, max: maximum }));
 }
-
 export function distinct(rows: Transaction[], key: 'account' | 'category' | 'month'): string[] {
   return [...new Set(rows.map((row) => row[key]).filter(Boolean))].sort();
 }
