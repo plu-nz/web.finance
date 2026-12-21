@@ -1,6 +1,7 @@
 import { buildClassifier, emptyCatalog, type Catalog, type ClassSource, type Tabs, type Tx } from './classify';
 import { cellText, headerNames, keyOf, plain, table } from './cells';
 import { readableColor } from './colors';
+import { parseBudgets, type Budgets } from './budgets';
 
 export interface Transaction {
   id: string;
@@ -23,6 +24,14 @@ export interface Transaction {
   document?: string;
   /** Merchant name (`estabelecimento`), when the workbook has it. */
   merchant?: string;
+  /** `contas.account_id` of the row, used to tell cards apart. */
+  accountId?: string;
+  /** Last digits of the card (`cartao_final`), when the row is a card purchase. */
+  cardFinal?: string;
+  /** Card bill due date (`fatura_vencimento`) as `YYYY-MM-DD`, or ''. */
+  billDue?: string;
+  /** Installment `number` of `total` (`parcela` and `total_parcelas`), when the purchase is paid in installments. */
+  installment?: { number: number; total: number };
 }
 export interface SheetSettings {
   spreadsheetId: string;
@@ -33,6 +42,7 @@ export type SheetsErrorCode =
   | 'NO_ACCESS'
   | 'MISSING_TRANSACTIONS_SHEET'
   | 'MISSING_ADJUSTMENTS_SHEET'
+  | 'MISSING_BUDGETS_SHEET'
   | 'MISSING_HEADERS'
   | 'READ'
   | 'WRITE';
@@ -52,10 +62,12 @@ export class SheetsError extends Error {
 export const transactionSheet = 'classificado';
 export const workbookSheets = { transactions: 'transacoes', accounts: 'contas' } as const;
 /** Optional tabs read next to the transactions, by layout. */
-const workbookTabs = ['transacoes', 'contas', 'instituicoes', 'categorias', 'regras', 'pessoas', 'empresas', 'cnae_categoria', 'ajustes'] as const;
-const workbookColumns: Record<string, string> = { transacoes: 'A:S', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', classificado: 'A:M' };
+const workbookTabs = ['transacoes', 'contas', 'instituicoes', 'categorias', 'regras', 'pessoas', 'empresas', 'cnae_categoria', 'ajustes', 'orcamentos'] as const;
+const workbookColumns: Record<string, string> = { transacoes: 'A:S', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', orcamentos: 'A:C', classificado: 'A:M' };
 export const requiredWorkbookHeaders = ['transaction_id', 'data', 'valor'] as const;
 export const adjustmentSheet = 'ajustes';
+export const budgetSheet = 'orcamentos';
+export const budgetHeaders = ['categoria', 'limite', 'criado_em'] as const;
 export const requiredTransactionHeaders = ['Transaction ID', 'Data', 'Valor com Sinal', 'Grupo', 'Categoria'] as const;
 export const adjustmentHeaders = ['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em'] as const;
 const api = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -169,8 +181,7 @@ export function detectLayout(titles: string[]): 'workbook' | 'legacy' | null {
   return has(transactionSheet) ? 'legacy' : null;
 }
 
-/** `tabs` keeps the raw cells so a new rule or adjustment can be applied locally and every row reclassified. */
-export interface Workbook { rows: Transaction[]; catalog: Catalog; tabs?: Tabs }
+export interface Workbook { rows: Transaction[]; catalog: Catalog; budgets: Budgets; tabs?: Tabs }
 
 /** Bank names and colors by `connection_id`, from `instituicoes`. */
 function institutions(rows: unknown[][] | undefined): Map<string, { name: string; color: string }> {
@@ -216,9 +227,16 @@ export function parseWorkbook(tabs: Tabs): Workbook {
     if (cellText(row.estabelecimento)) item.merchant = cellText(row.estabelecimento);
     if (account?.label && account.label !== name) item.accountLabel = account.label;
     if (bank?.color) item.color = bank.color;
+    const accountId = cellText(row.account_id), cardFinal = cellText(row.cartao_final);
+    if (accountId) item.accountId = accountId;
+    if (cardFinal) item.cardFinal = cardFinal;
+    const billDue = dateCell(row.fatura_vencimento);
+    if (billDue) item.billDue = billDue;
+    const number = toNumber(row.parcela), total = toNumber(row.total_parcelas);
+    if (number >= 1 && total >= 2 && number <= total) item.installment = { number, total };
     return item;
   }).filter((item) => item.id);
-  return { rows: result, catalog: classifier.catalog, tabs };
+  return { rows: result, catalog: classifier.catalog, tabs, budgets: parseBudgets(tabs.orcamentos ?? []) };
 }
 
 /** Legacy `classificado` workbook, with bank colors when an `instituicoes` tab matches `Banco/Conexão`. */
@@ -229,14 +247,14 @@ export function parseLegacy(tabs: Tabs): Workbook {
     const color = byName.get(plain(row.account));
     if (color) row.color = color;
   }
-  return { rows, catalog: emptyCatalog, tabs };
+  return { rows, catalog: emptyCatalog, tabs, budgets: parseBudgets(tabs.orcamentos ?? []) };
 }
 
 export async function readWorkbook(settings: SheetSettings): Promise<Workbook> {
   const titles = await sheetTitles(settings);
   const layout = detectLayout(titles);
   if (!layout) throw new SheetsError('MISSING_TRANSACTIONS_SHEET');
-  const wanted = layout === 'workbook' ? [...workbookTabs] : ['classificado', 'ajustes', 'instituicoes'];
+  const wanted = layout === 'workbook' ? [...workbookTabs] : ['classificado', 'ajustes', 'instituicoes', 'orcamentos'];
   const found = wanted.map((name) => ({ name, title: titles.find((title) => title.toLowerCase() === name) })).filter((tab): tab is { name: string; title: string } => !!tab.title);
   const data = await batchValues(settings, found.map((tab) => `${quoteSheet(tab.title)}!${workbookColumns[tab.name]}`));
   const tabs: Tabs = Object.fromEntries(found.map((tab, index) => [tab.name, data[index]]));
@@ -328,4 +346,63 @@ export async function createAdjustmentsSheet(settings: SheetSettings): Promise<v
     throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
   }
   await writeAdjustmentHeaders(settings);
+}
+
+/** Writes the header row of `orcamentos`. */
+async function writeBudgetHeaders(settings: SheetSettings): Promise<void> {
+  const url = valuesUrl(settings, `${quoteSheet(budgetSheet)}!A1:C1`);
+  url.searchParams.set('valueInputOption', 'RAW');
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: { ...authorization(settings), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ values: [[...budgetHeaders]] }),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const code = await failure(response, 'WRITE');
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
+  }
+}
+
+/**
+ * Appends one budget row; a `null` limit appends a blank limit, which removes the budget.
+ * Throws `MISSING_BUDGETS_SHEET` when the tab does not exist. An empty tab gets its header row first.
+ */
+export async function saveBudget(settings: SheetSettings, category: string, limit: number | null): Promise<void> {
+  const probe = valuesUrl(settings, `${quoteSheet(budgetSheet)}!A1:C1`);
+  const head = await fetch(probe, { headers: authorization(settings), cache: 'no-store' });
+  if (!head.ok) {
+    const code = await failure(head, 'WRITE');
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'MISSING_BUDGETS_SHEET' : code);
+  }
+  const existing = await head.json() as { values?: unknown[][] };
+  if (!existing.values?.[0]?.length) await writeBudgetHeaders(settings);
+  const url = valuesUrl(settings, `${quoteSheet(budgetSheet)}!A:C`, ':append');
+  url.searchParams.set('valueInputOption', 'RAW');
+  url.searchParams.set('insertDataOption', 'INSERT_ROWS');
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { ...authorization(settings), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ values: [[category, limit ?? '', new Date().toISOString()]] }),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const code = await failure(response, 'WRITE');
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'MISSING_BUDGETS_SHEET' : code);
+  }
+}
+
+/** Creates the `orcamentos` tab with its header row. */
+export async function createBudgetsSheet(settings: SheetSettings): Promise<void> {
+  const create = await fetch(spreadsheetUrl(settings, ':batchUpdate'), {
+    method: 'POST',
+    headers: { ...authorization(settings), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: [{ addSheet: { properties: { title: budgetSheet } } }] }),
+    cache: 'no-store',
+  });
+  if (!create.ok) {
+    const code = await failure(create, 'WRITE');
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
+  }
+  await writeBudgetHeaders(settings);
 }
