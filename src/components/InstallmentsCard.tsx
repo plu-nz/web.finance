@@ -1,5 +1,6 @@
 import { For, Show, createMemo } from 'solid-js';
 import { Card } from '@plunz/storybook';
+import { formatMonthLong } from '../format';
 import type { FinanceStore } from '../finance-store';
 import type { Transaction } from '../sheets';
 import { projectInstallments } from '../installments';
@@ -19,7 +20,7 @@ export function InstallmentsCard(props: { store: FinanceStore; rows: Transaction
         <h3 class="plan-subtitle">{s().t('installmentsMonths')}</h3>
         <ul class="plan-list">
           <For each={report().months}>{(month) => <li class="plan-month">
-            <span class="plan-month-head"><strong>{s().monthName(month.month)}</strong><strong>{s().number(month.total)}</strong></span>
+            <span class="plan-month-head"><strong>{formatMonthLong(s().locale(), month.month)}</strong><strong>{s().number(month.total)}</strong></span>
             <span class="plan-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, month.total / peak() * 100)}%` }} /></span>
             <span class="plan-meta"><For each={month.cards}>{(card, index) => <>{index() > 0 ? ' · ' : ''}{card.card} {s().number(card.total)}</>}</For></span>
           </li>}</For>

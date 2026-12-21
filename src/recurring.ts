@@ -71,7 +71,8 @@ function monthly(dates: string[]): boolean {
 export function detectRecurring(rows: Transaction[], today: Date, summary?: SummaryMap): RecurringReport {
   const groups = new Map<string, Transaction[]>();
   for (const row of rows) {
-    if (!row.date || !isSpending(row, summary) || row.amount === 0) continue;
+    // Installments are projected by installments.ts, not detected as subscriptions.
+    if (!row.date || row.installment || !isSpending(row, summary) || row.amount === 0) continue;
     const name = normalizeName(row.description);
     if (!name) continue;
     const key = row.counterparty ? `${keyOf(row.counterparty)}|${name}` : name;
@@ -82,12 +83,15 @@ export function detectRecurring(rows: Transaction[], today: Date, summary?: Summ
   for (const [key, members] of groups) {
     const amounts = members.map((row) => Math.abs(row.amount));
     const middle = median(amounts);
-    let series = members.filter((row) => Math.abs(Math.abs(row.amount) - middle) <= middle * amountTolerance);
+    const cluster = members.filter((row) => Math.abs(Math.abs(row.amount) - middle) <= middle * amountTolerance);
+    let series = cluster;
     const typical = median(series.map((row) => Math.abs(row.amount)));
     // One charge per month: the first one seen.
     const byMonth = new Map<string, Transaction>();
     for (const row of [...series].sort((a, b) => a.date.localeCompare(b.date))) if (!byMonth.has(row.date.slice(0, 7))) byMonth.set(row.date.slice(0, 7), row);
     series = [...byMonth.values()];
+    // Several charges a month (groceries, rides) are habits, not a subscription.
+    if (cluster.length > series.length * 1.5) continue;
     if (series.length < minMonths || !monthly(series.map((row) => row.date))) continue;
     // A price rise beyond the tolerance still continues the series when it lands in the next month.
     const late = [...members].sort((a, b) => a.date.localeCompare(b.date)).filter((row) => row.date > series[series.length - 1].date);

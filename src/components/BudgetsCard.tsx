@@ -50,7 +50,7 @@ export function BudgetsCard(props: { store: FinanceStore }) {
 
   return <Card class="planning-card budgets-card" id="budgets">
     <div class="section-title">
-      <div><p class="eyebrow">{s().monthName(report().month)} · {s().t('budgetDay')} {report().day}/{report().days}</p><h2>{s().t('budgets')}</h2></div>
+      <div><p class="eyebrow">{s().t('budgetDay')} {report().day}/{report().days}</p><h2>{s().t('budgets')}</h2></div>
       <Button size="sm" class="plan-action" onClick={(event) => edit('', null, event.currentTarget)}>{s().t('budgetAdd')}</Button>
     </div>
     <Show when={report().lines.length} fallback={<p class="plan-empty">{s().t('budgetEmpty')}</p>}>

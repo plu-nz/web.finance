@@ -80,6 +80,12 @@ describe('detectRecurring', () => {
     const old = [tx('2026-01-10', 'Antigo', -10), tx('2026-02-10', 'Antigo', -10), tx('2026-03-10', 'Antigo', -10)];
     expect(detectRecurring(old, today).items).toHaveLength(0);
   });
+  it('skips habits with several charges a month and installment purchases', () => {
+    const habit = [9, 10, 11].flatMap((m) => [tx(`2026-${m < 10 ? '0' : ''}${m}-03`, 'Mercado', -100), tx(`2026-${m < 10 ? '0' : ''}${m}-17`, 'Mercado', -100)]);
+    expect(detectRecurring(habit, today).items).toHaveLength(0);
+    const parts = [9, 10, 11].map((m) => tx(`2026-${m < 10 ? '0' : ''}${m}-03`, 'TV', -100, { installment: { number: m - 8, total: 6 } }));
+    expect(detectRecurring(parts, today).items).toHaveLength(0);
+  });
   it('orders by monthly amount', () => {
     const rows = [...netflix, ...[9, 10, 11].map((m) => tx(`2026-${m < 10 ? '0' : ''}${m}-20`, 'Aluguel', -1500))];
     expect(detectRecurring(rows, today).items.map((item) => item.name)).toEqual(['Aluguel', 'Netflix 12']);
