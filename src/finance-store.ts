@@ -9,6 +9,7 @@ import { downloadText, toCsv } from './export';
 import { presetRange, type Preset } from './period';
 import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
 import { createBudgets } from './budgets-store';
+import { createInsights } from './insights-store';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
 
 export interface TokenState { value: string; expiresAt: number }
@@ -94,6 +95,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const page = createMemo(() => paginate(visibleRows(), visible()));
   const reviewCount = createMemo(() => countReview(transactions()));
   const rulesEnabled = createMemo(() => canCreateRules(tabs()));
+  const insights = createInsights({ transactions, filters, locale, filtered, summary: () => catalog().summary });
   // A new filter starts again from the first page.
   createEffect(() => [filters(), reviewOnly()], () => { setVisible(pageSize); });
   const loadMore = () => setVisible((current) => current + pageSize);
@@ -439,7 +441,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     ...i18n, number, count, date, day, monthName,
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setPreset, setRange, periodText, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
-    connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, page, loadMore,
+    connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, insights, page, loadMore,
     visibleRows, reviewOnly, setReviewOnly, reviewCount, rulesEnabled, selecting, startSelecting, selected, selectedRows, toggleSelected, selectAllShown, batchRule, saveBatch, sourceText, exportCsv,
     catalog, ...planning,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,

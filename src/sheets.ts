@@ -15,6 +15,8 @@ export interface Transaction {
   amount: number;
   /** Account nickname (`contas.apelido`), when it adds to the bank name. */
   accountLabel?: string;
+  /** Display name: company name from `empresas.razao_social`, or person name from `pessoas.nome`, when `documento_contraparte` matches. */
+  counterparty?: string;
   /** Bank name color: a validated `#rrggbb` that is readable on the dark interface. */
   color?: string;
   /** Classification: why the category was chosen, and whether it still needs a human look (fallback, or empty in the legacy layout). */
@@ -28,7 +30,7 @@ export interface Transaction {
   accountId?: string;
   /** Last digits of the card (`cartao_final`), when the row is a card purchase. */
   cardFinal?: string;
-  /** Card bill due date (`fatura_vencimento`) as `YYYY-MM-DD`, or ''. */
+  /** Card bill due date (`fatura_vencimento`) as `YYYY-MM-DD`; absent when not a card row. */
   billDue?: string;
   /** Installment `number` of `total` (`parcela` and `total_parcelas`), when the purchase is paid in installments. */
   installment?: { number: number; total: number };
@@ -210,6 +212,16 @@ export function parseWorkbook(tabs: Tabs): Workbook {
   for (const row of table(tabs.contas ?? [], true)) {
     accounts.set(keyOf(row.account_id), { connection: keyOf(row.connection_id), label: cellText(row.apelido) });
   }
+  const companies = new Map<string, string>();
+  for (const row of table(tabs.empresas ?? [], true)) {
+    const name = cellText(row.razao_social);
+    if (name && cellText(row.cnpj)) companies.set(keyOf(row.cnpj), name);
+  }
+  const people = new Map<string, string>();
+  for (const row of table(tabs.pessoas ?? [], true)) {
+    const name = cellText(row.nome);
+    if (name && cellText(row.documento)) people.set(keyOf(row.documento), name);
+  }
   const classifier = buildClassifier(tabs);
   const result = table(rows, true).map((row: Tx) => {
     const id = cellText(row.transaction_id);
@@ -225,6 +237,8 @@ export function parseWorkbook(tabs: Tabs): Workbook {
     };
     if (cellText(row.documento_contraparte)) item.document = cellText(row.documento_contraparte);
     if (cellText(row.estabelecimento)) item.merchant = cellText(row.estabelecimento);
+    const partyName = item.document ? companies.get(keyOf(item.document)) ?? people.get(keyOf(item.document)) : undefined;
+    if (partyName) item.counterparty = partyName;
     if (account?.label && account.label !== name) item.accountLabel = account.label;
     if (bank?.color) item.color = bank.color;
     const accountId = cellText(row.account_id), cardFinal = cellText(row.cartao_final);
