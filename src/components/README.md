@@ -8,6 +8,7 @@ Presentational Solid components for the Finance dashboard. Each takes the `store
 - [MonthlyChart.tsx](MonthlyChart.tsx) is the monthly bar chart: each month is a button in a roving-tabindex group (arrows, Home and End move the selection) with its totals in the accessible name, plus a visible detail line for the selected month.
 - [Filters.tsx](Filters.tsx) holds the desktop inline filters and the phone `FilterBar` (search, filter button, removable chips, filter sheet).
 - [TransactionList.tsx](TransactionList.tsx) is the phone list, grouped by day, and [TransactionTable.tsx](TransactionTable.tsx) the desktop table.
+- [BankName.tsx](BankName.tsx) draws a bank name in its institution color.
 - [LoadMore.tsx](LoadMore.tsx) reveals the next batch of 50 transactions.
 - [EditSheet.tsx](EditSheet.tsx) uses the shared `Sheet` from `@plunz/storybook` (a modal bottom sheet that follows the on-screen keyboard; the owner sets `open`) to edit a transaction's category and group.
 - [SettingsView.tsx](SettingsView.tsx) is the Settings tab. The phone navigation between Overview, Transactions, and Settings is the shared `BottomNav` rendered in [App.tsx](../App.tsx).

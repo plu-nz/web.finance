@@ -8,7 +8,7 @@ The app is a browser-only SPA. Google Identity Services signs the user in, then 
 
 For setup, enable the Google Sheets API, Google Drive API, and Google Picker API in one Google Cloud project. Configure the OAuth consent screen, create a Web application OAuth client, and add `http://localhost:5173` and `https://finance.plu.nz` as authorized JavaScript origins. Create an API key and restrict it to the Google Picker and Google Drive APIs. The key is used only by Picker; Sheets and Drive calls use the OAuth access token, not the key. Add the local app origin, production app origin, and `https://docs.google.com/*` to its website restrictions. Get the Cloud project number for the Picker app ID. Put the OAuth client ID, API key, and project number in `.env.local` as `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`, and `VITE_GOOGLE_APP_ID`. These browser values are public; never add a client secret.
 
-Google classifies `drive.file` as a non-sensitive, per-file scope. While the OAuth app is in Testing, add the Google account as a test user. See Google's [Sheets scope list](https://developers.google.com/workspace/sheets/api/scopes?hl=en), [Drive scope guide](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), and [Picker setup](https://developers.google.com/workspace/drive/picker/guides/web-picker?hl=en). The app expects `classificado` columns A:M and `ajustes` columns A:E, matching the workbook template documented below. It displays signed numeric amounts without a currency symbol because the `classificado` tab does not contain a currency column.
+Google classifies `drive.file` as a non-sensitive, per-file scope. While the OAuth app is in Testing, add the Google account as a test user. See Google's [Sheets scope list](https://developers.google.com/workspace/sheets/api/scopes?hl=en), [Drive scope guide](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), and [Picker setup](https://developers.google.com/workspace/drive/picker/guides/web-picker?hl=en). The app reads the workbook layout documented below. It displays signed numeric amounts without a currency symbol because the workbook has no currency column.
 
 ## Features
 
@@ -23,6 +23,25 @@ Google classifies `drive.file` as a non-sensitive, per-file scope. While the OAu
 
 ## Workbook format
 
+Finance detects the layout from the tab titles. If `transacoes` and `contas` exist it uses the workbook layout (preferred); otherwise, if `classificado` exists, it uses the legacy layout; otherwise it reports which tabs are expected. All tabs are read in one `values:batchGet` request with unformatted values and serial dates.
+
+### Workbook layout (preferred)
+- `transacoes` (A:Q): `transaction_id`, `account_id`, `data`, `valor` (signed), `sentido` (`INFLOW`/`OUTFLOW`), `descricao`, `categoria_belvo`, `subcategoria_belvo`, `operation_type`, `documento_contraparte`, `fatura_id`, `status`, `transacted_at`, `mcc`, `cartao_final`, `parcela`, `total_parcelas`. Only `transaction_id`, `data` and `valor` are required; rows without a `transaction_id` are skipped.
+- `contas` (A:H): `account_id`, `connection_id`, `apelido`, ... The bank of a transaction is `instituicoes.nome` through `account_id`, then `connection_id`; without it the `apelido` is used. The `apelido` is also shown next to the bank when it differs.
+- `instituicoes` (A:F): `connection_id`, `nome`, `cor_clara`, `cor_escura`, `ativa`, `obs`. Bank names are drawn in `cor_escura` (only `#RGB`/`#RRGGBB` are accepted) and lightened until they reach a 4.5:1 contrast on the dark surfaces. A missing tab or color leaves the name uncolored.
+- `categorias` (A:E): `categoria`, `grupo`, `conta_no_resumo` (`sim`/`não`), `ordem`, `obs`. They feed the category suggestions and group choices, and income, expenses and net exclude categories marked `não`. Without the tab, or for categories it does not list, totals fall back to the groups (`Entrada` is income; `Gasto` and `Compra no cartão` are spending).
+- `regras` (A:I): `prioridade`, `campo`, `operador`, `valor`, `categoria`, `grupo`, `tipo`, `ativa`, `obs`; `pessoas` (A:E): `documento`, `nome`, `relacao`, `categoria_padrao`, `obs`; `empresas` (A:F): `cnpj`, `razao_social`, `cnae_principal`, ...; `cnae_categoria` (A:D): `prefixo_cnae`, `descricao`, `categoria`, `grupo`.
+- `ajustes` (A:E): as below.
+
+#### Classification order
+1. `ajustes`: the newest row for the transaction wins.
+2. `regras` with `ativa` = `sim`, by ascending `prioridade`; the first match wins. `campo` is a `transacoes` column and `operador` is `igual` (numbers and text compared normalized: no decimals, punctuation or leading zeros, case-insensitive), `regex` (case-insensitive; an invalid pattern skips the rule) or `começa com`. The `cnae` rule looks up `documento_contraparte` in `empresas.cnpj`, takes its `cnae_principal` and picks the longest matching `cnae_categoria.prefixo_cnae`. The `cnae` and `(qualquer)` rows are recognized by `campo` and read from the cells after it, so shifted cells are tolerated.
+3. `pessoas.categoria_padrao` by `documento_contraparte`.
+4. The `(qualquer)` fallback rule.
+
+A value written `A / B` in `categoria` or `grupo` means `A` for outflows and `B` for inflows. A rule without `grupo` takes it from `categorias`. When the result belongs to the `Reserva` group and the transaction is an inflow, the `Reserva` category whose name starts with `Retirado` is used instead.
+
+### Legacy layout
 The `classificado` sheet needs these header names in columns A:M: `Transaction ID`, `Data`, `Mês (AAAA-MM)`, `Banco/Conexão`, `Descrição`, `Tipo Original`, `Operation Type`, `Contraparte`, `Documento`, `Cartão/Fatura`, `Valor com Sinal`, `Grupo`, `Categoria`.
 
 The `ajustes` sheet needs `transaction_id`, `categoria`, `grupo`, `motivo`, and `criado_em` in columns A:E. If the tab is missing, reading treats it as empty. On the first save, Finance asks for confirmation, then creates the tab with those headers and appends the change.
@@ -34,7 +53,7 @@ Only `Transaction ID`, `Data`, `Valor com Sinal`, `Grupo`, and `Categoria` are r
 - Google sign-in closed, blocked, or rejected: sign-in messages, separate from sheet errors.
 - HTTP 401: access expired. Finance tries one silent renewal, then asks the user to sign in again.
 - HTTP 403 or 404: the file is not available to this app, for example a remembered file on a device that never selected it through Picker. Choose the file again with Picker.
-- Missing `classificado` tab or required headers: the message names what is missing.
+- Neither `transacoes` and `contas` nor `classificado` present, or required headers missing: the message names what is missing.
 - Anything else: a generic read or save message.
 
 ## Development

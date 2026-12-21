@@ -1,8 +1,9 @@
 import { createEffect, createMemo, createSignal, onSettled } from 'solid-js';
 import type { useLocale } from './locale';
 import { clearSession, restoreSession, saveSession } from './session';
-import { SheetsError, createAdjustmentsSheet, readTransactions, saveAdjustment, type SheetSettings, type Transaction } from './sheets';
-import { emptyFilters, filterTransactions, distinct, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
+import { SheetsError, createAdjustmentsSheet, readWorkbook, saveAdjustment, type SheetSettings, type Transaction } from './sheets';
+import { emptyCatalog, type Catalog } from './classify';
+import { bankColors, emptyFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
 
 export interface TokenState { value: string; expiresAt: number }
@@ -49,6 +50,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const [rememberSheet, setRememberSheet] = createSignal(true);
   const [token, setToken] = createSignal<TokenState | null>(restoreSession());
   const [transactions, setTransactions] = createSignal<Transaction[]>([]);
+  const [catalog, setCatalog] = createSignal<Catalog>(emptyCatalog);
   const [filters, setFilters] = createSignal<Filters>(emptyFilters);
   const [busy, setBusy] = createSignal(false);
   const [savingId, setSavingId] = createSignal('');
@@ -71,8 +73,12 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const categories = createMemo(() => distinct(transactions(), 'category'));
   const months = createMemo(() => distinct(transactions(), 'month').reverse());
   const filtered = createMemo(() => filterTransactions(transactions(), filters(), locale()));
-  const totals = createMemo(() => summarize(filtered()));
-  const chart = createMemo(() => monthlySeries(filtered()));
+  const colors = createMemo(() => bankColors(transactions()));
+  /** Category suggestions: the workbook's `categorias` when present, otherwise the categories in use. */
+  const categorySuggestions = createMemo(() => catalog().categories.length ? catalog().categories : categories());
+  const groupOptions = (current: string) => groupChoices(catalog().groups, current);
+  const totals = createMemo(() => summarize(filtered(), catalog().summary));
+  const chart = createMemo(() => monthlySeries(filtered(), 8, catalog().summary));
   const page = createMemo(() => paginate(filtered(), visible()));
   // A new filter starts again from the first page.
   createEffect(() => filters(), () => { setVisible(pageSize); });
@@ -101,7 +107,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     if (next) saveSession(next); else clearSession();
   }
   function clearFinanceData() {
-    storeToken(null); setTransactions([]); setDrafts({}); setLastUpdated('');
+    storeToken(null); setTransactions([]); setCatalog(emptyCatalog); setDrafts({}); setLastUpdated('');
   }
   function authExpired() {
     clearFinanceData(); showNotice(t('authExpired'), 'error');
@@ -170,9 +176,10 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     if (!spreadsheetId) { openPicker(currentToken); return; }
     setBusy(true); setNotice('');
     try {
-      const rows = await authed((current) => readTransactions(current), spreadsheetId, currentToken);
+      const workbook = await authed((current) => readWorkbook(current), spreadsheetId, currentToken);
       if (!token()) return;
-      setTransactions(rows.sort((a, b) => b.date.localeCompare(a.date)));
+      setCatalog(workbook.catalog);
+      setTransactions(workbook.rows.sort((a, b) => b.date.localeCompare(a.date)));
       setLastUpdated(formatTime(locale(), new Date()));
     } catch (error) { reportSheetError(error, 'loadError'); }
     finally { setBusy(false); }
@@ -210,7 +217,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
               if (result.action !== pickerApi.Action.PICKED || !result.docs?.[0]) return;
               const selection = { id: result.docs[0].id, name: result.docs[0].name || 'Google Sheet' };
               setSpreadsheet(selection);
-              setTransactions([]); setDrafts({});
+              setTransactions([]); setCatalog(emptyCatalog); setDrafts({});
               if (rememberSheet()) { try { localStorage.setItem(sheetStorageKey, JSON.stringify(selection)); } catch { /* File selection is still active for this session. */ } }
               else { try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ } }
               void loadRows(currentToken, selection.id);
@@ -246,7 +253,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   }
 
   function forgetSpreadsheet() {
-    clearSession(); setSpreadsheet(null); setTransactions([]); setDrafts({}); setLastUpdated('');
+    clearSession(); setSpreadsheet(null); setTransactions([]); setCatalog(emptyCatalog); setDrafts({}); setLastUpdated('');
     try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ }
     showNotice(t('forgottenNotice'), 'info');
   }
@@ -317,7 +324,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     ...i18n, number, count, date, day, monthName,
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
-    connected, accounts, categories, months, filtered, totals, chart, page, loadMore,
+    connected, accounts, categories, categorySuggestions, groupOptions, colors, months, filtered, totals, chart, page, loadMore,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,
   };
 }

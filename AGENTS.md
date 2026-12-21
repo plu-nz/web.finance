@@ -7,7 +7,7 @@ Read this file and `README.md` before changing the product. For shared behavior,
 - `src/App.tsx` composes the dashboard: the desktop page (650px and wider) or the phone header, tab views, and bottom navigation.
 - `src/finance-store.ts` owns Google OAuth, Picker, the token session, Sheets loading and saving, filters, drafts, and notices. Components in `src/components/` take its `store` and hold no session or Sheets logic.
 - `src/transactions.ts` and `src/format.ts` hold the pure, tested filtering, totals, grouping, pagination, and formatting helpers.
-- `src/sheets.ts` maps the workbook's `classificado` and `ajustes` tabs to typed transactions and appends category adjustments through the Google Sheets API.
+- `src/sheets.ts` detects the workbook layout (`transacoes` and `contas`, or legacy `classificado`), reads the tabs in one batch, maps them to typed transactions and appends category adjustments through the Google Sheets API. `src/classify.ts` is the pure classification engine (ajustes, regras, pessoas, fallback), `src/cells.ts` normalizes raw cells and `src/colors.ts` validates bank colors and enforces contrast.
 - `src/locale.ts` and `src/locale-preference.ts` own English, Portuguese, Spanish, system-language selection, and the shared PLUNZ locale cookie.
 - `src/style.css` contains responsive product styles layered over the pinned `@plunz/storybook` styles.
 - `public/` contains product icons. Vite generates the PWA manifest and service worker.
@@ -18,7 +18,7 @@ Read this file and `README.md` before changing the product. For shared behavior,
 - Write repository content and source code in English. Localize all user-facing text in English, Portuguese, and Spanish.
 - Use pnpm only. Commit `pnpm-lock.yaml`; do not add npm, yarn, or Bun lockfiles.
 - Keep the frontend static and avoid a server or database unless a documented product need requires one.
-- Keep monetary values numeric and do not infer or display a currency symbol: the `classificado` tab does not include a currency column.
+- Keep monetary values numeric and do not infer or display a currency symbol: the workbook does not include a currency column.
 - Keep each directory indexed by a `README.md`.
 - Follow nearby Solid 2 conventions. Before editing Solid code, read `node_modules/solid-js/CHEATSHEET.md`.
 - Do not add a Google OAuth client secret to this app. The OAuth client ID, Picker API key, and Cloud project number are public browser configuration in `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`, and `VITE_GOOGLE_APP_ID`.

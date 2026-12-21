@@ -1,3 +1,7 @@
+import { buildClassifier, emptyCatalog, type Catalog, type Tabs, type Tx } from './classify';
+import { cellText, headerNames, keyOf, plain, table } from './cells';
+import { readableColor } from './colors';
+
 export interface Transaction {
   id: string;
   date: string;
@@ -8,6 +12,10 @@ export interface Transaction {
   group: string;
   category: string;
   amount: number;
+  /** Account nickname (`contas.apelido`), when it adds to the bank name. */
+  accountLabel?: string;
+  /** Bank name color: a validated `#rrggbb` that is readable on the dark interface. */
+  color?: string;
 }
 export interface SheetSettings {
   spreadsheetId: string;
@@ -35,6 +43,11 @@ export class SheetsError extends Error {
 }
 
 export const transactionSheet = 'classificado';
+export const workbookSheets = { transactions: 'transacoes', accounts: 'contas' } as const;
+/** Optional tabs read next to the transactions, by layout. */
+const workbookTabs = ['transacoes', 'contas', 'instituicoes', 'categorias', 'regras', 'pessoas', 'empresas', 'cnae_categoria', 'ajustes'] as const;
+const workbookColumns: Record<string, string> = { transacoes: 'A:Q', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', classificado: 'A:M' };
+export const requiredWorkbookHeaders = ['transaction_id', 'data', 'valor'] as const;
 export const adjustmentSheet = 'ajustes';
 export const requiredTransactionHeaders = ['Transaction ID', 'Data', 'Valor com Sinal', 'Grupo', 'Categoria'] as const;
 export const adjustmentHeaders = ['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em'] as const;
@@ -64,29 +77,32 @@ async function failure(response: Response, fallback: 'READ' | 'WRITE'): Promise<
   return fallback;
 }
 
-async function values(settings: SheetSettings, sheet: string, columns: string): Promise<unknown[][]> {
-  const url = valuesUrl(settings, `${quoteSheet(sheet)}!${columns}`);
-  url.searchParams.set('valueRenderOption', 'UNFORMATTED_VALUE');
+/** Sheet titles of the spreadsheet. Needs only the metadata, not the cells. */
+async function sheetTitles(settings: SheetSettings): Promise<string[]> {
+  const url = spreadsheetUrl(settings);
+  url.searchParams.set('fields', 'sheets.properties.title');
   const response = await fetch(url, { headers: authorization(settings), cache: 'no-store' });
   if (!response.ok) {
     const code = await failure(response, 'READ');
-    throw new SheetsError(code === 'MISSING_SHEET'
-      ? (sheet === adjustmentSheet ? 'MISSING_ADJUSTMENTS_SHEET' : 'MISSING_TRANSACTIONS_SHEET')
-      : code);
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'READ' : code);
   }
-  const data = await response.json() as { values?: unknown[][] };
-  return data.values ?? [];
+  const data = await response.json() as { sheets?: Array<{ properties?: { title?: string } }> };
+  return (data.sheets ?? []).map((sheet) => sheet.properties?.title ?? '');
 }
 
-function headerNames(rows: unknown[][]): string[] {
-  return (rows[0] ?? []).map((value) => String(value ?? '').trim());
-}
-function objects(rows: unknown[][]): Array<Record<string, unknown>> {
-  if (!rows.length) return [];
-  const headers = headerNames(rows);
-  return rows.slice(1).filter((row) => row.some((value) => value !== '' && value != null)).map((row) =>
-    Object.fromEntries(headers.map((header, index) => [header, row[index] ?? '']))
-  );
+/** Reads several tabs in one request. Serial dates and numbers stay unformatted. */
+async function batchValues(settings: SheetSettings, ranges: string[]): Promise<unknown[][][]> {
+  const url = spreadsheetUrl(settings, '/values:batchGet');
+  for (const range of ranges) url.searchParams.append('ranges', range);
+  url.searchParams.set('valueRenderOption', 'UNFORMATTED_VALUE');
+  url.searchParams.set('dateTimeRenderOption', 'SERIAL_NUMBER');
+  const response = await fetch(url, { headers: authorization(settings), cache: 'no-store' });
+  if (!response.ok) {
+    const code = await failure(response, 'READ');
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'READ' : code);
+  }
+  const data = await response.json() as { valueRanges?: Array<{ values?: unknown[][] }> };
+  return ranges.map((_, index) => data.valueRanges?.[index]?.values ?? []);
 }
 
 export function dateCell(value: unknown): string {
@@ -112,13 +128,13 @@ export function parseTransactions(transactionRows: unknown[][], adjustmentRows: 
   const missing = missingHeaders(transactionRows);
   if (missing.length) throw new SheetsError('MISSING_HEADERS', missing);
   const changes = new Map<string, Record<string, unknown>>();
-  for (const adjustment of objects(adjustmentRows)) {
+  for (const adjustment of table(adjustmentRows)) {
     const id = String(adjustment.transaction_id ?? '');
     // Rows are only ever appended, so the last row for a transaction is the newest.
     // `criado_em` is not compared: older rows may hold date serials instead of ISO text.
     if (id) changes.set(id, adjustment);
   }
-  return objects(transactionRows).map((row) => {
+  return table(transactionRows).map((row) => {
     const id = String(row['Transaction ID'] ?? '');
     const change = changes.get(id);
     const date = dateCell(row.Data);
@@ -136,16 +152,81 @@ export function parseTransactions(transactionRows: unknown[][], adjustmentRows: 
   }).filter((row) => row.id);
 }
 
-export async function readTransactions(settings: SheetSettings): Promise<Transaction[]> {
-  const [transactionRows, adjustmentRows] = await Promise.all([
-    values(settings, transactionSheet, 'A:M'),
-    values(settings, adjustmentSheet, 'A:E').catch((error: unknown) => {
-      // A workbook without `ajustes` simply has no adjustments yet.
-      if (error instanceof SheetsError && error.code === 'MISSING_ADJUSTMENTS_SHEET') return [];
-      throw error;
-    }),
-  ]);
-  return parseTransactions(transactionRows, adjustmentRows);
+/** Which workbook layout the tab titles describe, or null when neither is present. */
+export function detectLayout(titles: string[]): 'workbook' | 'legacy' | null {
+  const has = (name: string) => titles.some((title) => title.toLowerCase() === name);
+  if (has(workbookSheets.transactions) && has(workbookSheets.accounts)) return 'workbook';
+  return has(transactionSheet) ? 'legacy' : null;
+}
+
+export interface Workbook { rows: Transaction[]; catalog: Catalog }
+
+/** Bank names and colors by `connection_id`, from `instituicoes`. */
+function institutions(rows: unknown[][] | undefined): Map<string, { name: string; color: string }> {
+  const map = new Map<string, { name: string; color: string }>();
+  for (const row of table(rows ?? [], true)) {
+    const name = cellText(row.nome);
+    if (name) map.set(keyOf(row.connection_id), { name, color: readableColor(row.cor_escura) });
+  }
+  return map;
+}
+
+function toNumber(value: unknown): number {
+  const number = typeof value === 'number' ? value : Number(cellText(value).replace(',', '.'));
+  return Number.isFinite(number) ? number : 0;
+}
+
+/** Maps the `transacoes`, `contas`, `instituicoes` and classification tabs to transactions. */
+export function parseWorkbook(tabs: Tabs): Workbook {
+  const rows = tabs.transacoes ?? [];
+  const present = new Set(headerNames(rows, true));
+  const missing = requiredWorkbookHeaders.filter((name) => !present.has(name));
+  if (missing.length) throw new SheetsError('MISSING_HEADERS', missing);
+
+  const banks = institutions(tabs.instituicoes);
+  const accounts = new Map<string, { connection: string; label: string }>();
+  for (const row of table(tabs.contas ?? [], true)) {
+    accounts.set(keyOf(row.account_id), { connection: keyOf(row.connection_id), label: cellText(row.apelido) });
+  }
+  const classifier = buildClassifier(tabs);
+  const result = table(rows, true).map((row: Tx) => {
+    const id = cellText(row.transaction_id);
+    const date = dateCell(row.data);
+    const account = accounts.get(keyOf(row.account_id));
+    const bank = account ? banks.get(account.connection) : undefined;
+    const name = bank?.name || account?.label || '';
+    const { category, group } = classifier.classify(row);
+    const item: Transaction = {
+      id, date, month: date.slice(0, 7), account: name, description: cellText(row.descricao),
+      type: cellText(row.operation_type), group, category, amount: toNumber(row.valor),
+    };
+    if (account?.label && account.label !== name) item.accountLabel = account.label;
+    if (bank?.color) item.color = bank.color;
+    return item;
+  }).filter((item) => item.id);
+  return { rows: result, catalog: classifier.catalog };
+}
+
+/** Legacy `classificado` workbook, with bank colors when an `instituicoes` tab matches `Banco/Conexão`. */
+export function parseLegacy(tabs: Tabs): Workbook {
+  const rows = parseTransactions(tabs.classificado ?? [], tabs.ajustes ?? []);
+  const byName = new Map([...institutions(tabs.instituicoes).values()].map((bank) => [plain(bank.name), bank.color]));
+  for (const row of rows) {
+    const color = byName.get(plain(row.account));
+    if (color) row.color = color;
+  }
+  return { rows, catalog: emptyCatalog };
+}
+
+export async function readWorkbook(settings: SheetSettings): Promise<Workbook> {
+  const titles = await sheetTitles(settings);
+  const layout = detectLayout(titles);
+  if (!layout) throw new SheetsError('MISSING_TRANSACTIONS_SHEET');
+  const wanted = layout === 'workbook' ? [...workbookTabs] : ['classificado', 'ajustes', 'instituicoes'];
+  const found = wanted.map((name) => ({ name, title: titles.find((title) => title.toLowerCase() === name) })).filter((tab): tab is { name: string; title: string } => !!tab.title);
+  const data = await batchValues(settings, found.map((tab) => `${quoteSheet(tab.title)}!${workbookColumns[tab.name]}`));
+  const tabs: Tabs = Object.fromEntries(found.map((tab, index) => [tab.name, data[index]]));
+  return layout === 'workbook' ? parseWorkbook(tabs) : parseLegacy(tabs);
 }
 
 /** Writes the header row of `ajustes`. */

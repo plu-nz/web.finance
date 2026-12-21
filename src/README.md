@@ -6,7 +6,7 @@
 - [chart-nav.ts](chart-nav.ts) picks the month a keyboard key moves to in the monthly chart; [chart-nav.test.ts](chart-nav.test.ts) covers it.
 - [format.ts](format.ts) formats numbers, dates and months for the active locale; [format.test.ts](format.test.ts) covers it.
 - [components/](components/README.md) holds the presentational components, including the phone sheets and tabs.
-- [sheets.ts](sheets.ts) parses `classificado` and `ajustes` values and calls the Google Sheets REST API.
+- [sheets.ts](sheets.ts) detects the workbook layout, maps `transacoes` (or legacy `classificado`) to transactions and calls the Google Sheets REST API; [classify.ts](classify.ts) classifies transactions from `ajustes`, `regras`, `pessoas` and the fallback; [cells.ts](cells.ts) normalizes raw cell values; [colors.ts](colors.ts) validates bank colors and adjusts their contrast; [workbook.test.ts](workbook.test.ts) covers them.
 - [session.ts](session.ts) keeps the short-lived access token in this tab's `sessionStorage`; [session.test.ts](session.test.ts) covers it.
 - [sheets.test.ts](sheets.test.ts) covers sheet parsing, error mapping, and request shapes with Vitest.
 - [locale.ts](locale.ts) contains localized product copy and system-language detection.

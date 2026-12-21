@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SheetsError, createAdjustmentsSheet, dateCell, parseTransactions, readTransactions, saveAdjustment } from './sheets';
+import { SheetsError, createAdjustmentsSheet, dateCell, parseTransactions, saveAdjustment } from './sheets';
 
 const settings = { spreadsheetId: 'sheet-1', accessToken: 'secret-token' };
 const header = ['Transaction ID', 'Data', 'Mês (AAAA-MM)', 'Banco/Conexão', 'Descrição', 'Tipo Original', 'Operation Type', 'Contraparte', 'Documento', 'Cartão/Fatura', 'Valor com Sinal', 'Grupo', 'Categoria'];
@@ -72,27 +72,6 @@ describe('dateCell', () => {
     expect(dateCell('2024-03-05T23:59:00-03:00')).toBe('2024-03-05');
     expect(dateCell('not a date')).toBe('');
     expect(dateCell('')).toBe('');
-  });
-});
-
-describe('readTransactions', () => {
-  it('treats a missing ajustes tab as empty', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: URL) => decodeURIComponent(String(input)).includes("'ajustes'")
-      ? json({ error: { message: "Unable to parse range: 'ajustes'!A:E" } }, 400)
-      : json({ values: [header, row('t1', 45292, 10, 'Entrada', 'Salário')] })));
-    const rows = await readTransactions(settings);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].date).toBe('2024-01-01');
-  });
-
-  it('reports a missing classificado tab', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ error: { message: 'Unable to parse range: classificado!A:M' } }, 400)));
-    await expect(readTransactions(settings)).rejects.toMatchObject({ code: 'MISSING_TRANSACTIONS_SHEET' });
-  });
-
-  it.each([[401, 'AUTH'], [403, 'NO_ACCESS'], [404, 'NO_ACCESS'], [500, 'READ']])('maps HTTP %i to %s', async (status, code) => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({}, status)));
-    await expect(readTransactions(settings)).rejects.toMatchObject({ code });
   });
 });
 

@@ -15,8 +15,11 @@ export const emptyFilters: Filters = { query: '', month: '', category: '', accou
 /** Number of transactions shown first and added by each "load more". */
 export const pageSize = 50;
 
-const isIncome = (row: Transaction) => row.group === 'Entrada';
-const isSpending = (row: Transaction) => row.group === 'Gasto' || row.group === 'Compra no cartão';
+/** Lowercase category name to `conta_no_resumo` from the workbook; categories it does not list count by their group. */
+export type SummaryMap = ReadonlyMap<string, boolean>;
+const listed = (row: Transaction, summary?: SummaryMap) => summary?.get(row.category.trim().toLowerCase()) ?? true;
+const isIncome = (row: Transaction, summary?: SummaryMap) => row.group === 'Entrada' && listed(row, summary);
+const isSpending = (row: Transaction, summary?: SummaryMap) => (row.group === 'Gasto' || row.group === 'Compra no cartão') && listed(row, summary);
 
 export function filterTransactions(rows: Transaction[], filters: Filters, locale: string): Transaction[] {
   const term = filters.query.trim().toLocaleLowerCase(locale);
@@ -31,21 +34,21 @@ export function activeFilterCount(filters: Filters): number {
   return [filters.month, filters.category, filters.account].filter(Boolean).length;
 }
 
-export function summarize(rows: Transaction[]): { incoming: number; outgoing: number; balance: number } {
-  const incoming = rows.filter(isIncome).reduce((sum, row) => sum + Math.abs(row.amount), 0);
-  const outgoing = rows.filter(isSpending).reduce((sum, row) => sum + Math.abs(row.amount), 0);
+export function summarize(rows: Transaction[], summary?: SummaryMap): { incoming: number; outgoing: number; balance: number } {
+  const incoming = rows.filter((row) => isIncome(row, summary)).reduce((sum, row) => sum + Math.abs(row.amount), 0);
+  const outgoing = rows.filter((row) => isSpending(row, summary)).reduce((sum, row) => sum + Math.abs(row.amount), 0);
   return { incoming, outgoing, balance: incoming - outgoing };
 }
 
 export interface MonthTotals { month: string; income: number; expense: number; max: number }
 /** Income and spending for the latest `limit` months, oldest first. `max` is the shared bar scale. */
-export function monthlySeries(rows: Transaction[], limit = 8): MonthTotals[] {
+export function monthlySeries(rows: Transaction[], limit = 8, summary?: SummaryMap): MonthTotals[] {
   const data = new Map<string, { income: number; expense: number }>();
   for (const row of rows) {
     if (!row.month) continue;
     const item = data.get(row.month) || { income: 0, expense: 0 };
-    if (isIncome(row)) item.income += Math.abs(row.amount);
-    else if (isSpending(row)) item.expense += Math.abs(row.amount);
+    if (isIncome(row, summary)) item.income += Math.abs(row.amount);
+    else if (isSpending(row, summary)) item.expense += Math.abs(row.amount);
     data.set(row.month, item);
   }
   const entries = [...data.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-limit);
@@ -72,4 +75,19 @@ export function groupByDay(rows: Transaction[]): Array<{ date: string; rows: Tra
 export function paginate<T>(rows: T[], visible: number): { shown: T[]; remaining: number } {
   const shown = rows.slice(0, Math.max(0, visible));
   return { shown, remaining: rows.length - shown.length };
+}
+
+/** Group options for a select: the workbook's groups (or the built-in list) plus the current value when it is unknown. */
+export function groupChoices(workbookGroups: string[], current: string): Array<{ value: string; label: GroupKey | null }> {
+  const known = new Map(groups.map((group) => [group.value, group.label]));
+  const values = workbookGroups.length ? workbookGroups : groups.map((group) => group.value);
+  if (current && !values.includes(current)) values.push(current);
+  return values.map((value) => ({ value, label: known.get(value) ?? null }));
+}
+
+/** Bank name to its color, for the rows that have one. */
+export function bankColors(rows: Transaction[]): Map<string, string> {
+  const colors = new Map<string, string>();
+  for (const row of rows) if (row.color && row.account && !colors.has(row.account)) colors.set(row.account, row.color);
+  return colors;
 }
