@@ -4,7 +4,9 @@ Read this file and `README.md` before changing the product. For shared behavior,
 
 ## Architecture
 
-- `src/App.tsx` owns the dashboard UI and temporary browser state.
+- `src/App.tsx` composes the dashboard: the desktop page (650px and wider) or the phone header, tab views, and bottom navigation.
+- `src/finance-store.ts` owns Google OAuth, Picker, the token session, Sheets loading and saving, filters, drafts, and notices. Components in `src/components/` take its `store` and hold no session or Sheets logic.
+- `src/transactions.ts` and `src/format.ts` hold the pure, tested filtering, totals, grouping, pagination, and formatting helpers.
 - `src/sheets.ts` maps the workbook's `classificado` and `ajustes` tabs to typed transactions and appends category adjustments through the Google Sheets API.
 - `src/locale.ts` and `src/locale-preference.ts` own English, Portuguese, Spanish, system-language selection, and the shared PLUNZ locale cookie.
 - `src/style.css` contains responsive product styles layered over the pinned `@plunz/storybook` styles.

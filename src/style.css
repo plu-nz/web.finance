@@ -24,7 +24,7 @@
 body { min-width: 320px; margin: 0; background: var(--bg); }
 button, input, select { font: inherit; }
 .finance-app { min-height: 100vh; padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 16px); }
-.skip-link { position: fixed; z-index: 10; top: 8px; left: 8px; padding: 12px 16px; transform: translateY(-150%); background: var(--green); color: #111; }
+.skip-link { position: fixed; z-index: 10; top: 8px; left: 8px; min-height: var(--touch); padding: 12px 16px; transform: translateY(-150%); background: var(--green); color: #111; }
 .skip-link:focus { transform: translateY(0); }
 .topbar { flex-wrap: wrap; position: sticky; z-index: 5; top: 0; display: flex; min-height: 65px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px; border-bottom: 1px solid var(--border); background: #111e; backdrop-filter: blur(16px); }
 .brand { display: inline-flex; min-width: max-content; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-size: 16px; font-weight: 750; letter-spacing: -.45px; }
@@ -197,6 +197,17 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
   .month-column.is-selected { opacity: 1; }
   .month-label { width: 52px; font-size: 12px; }
   .legend span { font-size: 12px; }
+  .topbar-phone .brand { min-height: var(--touch); }
+  .eyebrow { font-size: 12px; }
+  .setup-copy p, .privacy-note { font-size: 13px; }
+  .setup-note { font-size: 12px; }
+  .selected-sheet { display: grid; gap: 4px; justify-items: start; font-size: 13px; }
+  .selected-sheet .plz-button { margin-left: -12px; }
+  .remember-row { font-size: 13px; }
+  .remember-row input { width: 22px; height: 22px; }
+  .setup-form .plz-field__input { font-size: 16px; }
+  .table-footer { font-size: 12px; }
+  .settings .plz-field__input { font-size: 16px; }
 }
 
 @media (min-width: 650px) {

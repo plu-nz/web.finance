@@ -1,6 +1,10 @@
 # Source
 
-- [App.tsx](App.tsx) implements the dashboard, Google OAuth and Picker flow, filters, and category editing UI.
+- [App.tsx](App.tsx) composes the dashboard: the desktop page, or the phone header, tab views and bottom navigation.
+- [finance-store.ts](finance-store.ts) owns Google OAuth, Picker, the token session, Sheets loading and saving, filters, drafts and notices.
+- [transactions.ts](transactions.ts) holds the pure filtering, totals, monthly series, day grouping and pagination helpers; [transactions.test.ts](transactions.test.ts) covers them.
+- [format.ts](format.ts) formats numbers, dates and months for the active locale; [format.test.ts](format.test.ts) covers it.
+- [components/](components/README.md) holds the presentational components, including the phone sheets and tabs.
 - [sheets.ts](sheets.ts) parses `classificado` and `ajustes` values and calls the Google Sheets REST API.
 - [session.ts](session.ts) keeps the short-lived access token in this tab's `sessionStorage`; [session.test.ts](session.test.ts) covers it.
 - [sheets.test.ts](sheets.test.ts) covers sheet parsing, error mapping, and request shapes with Vitest.
