@@ -4,7 +4,7 @@ import type { Transaction } from './sheets';
 
 export interface Recurring {
   key: string;
-  /** Description of the newest occurrence. */
+  /** Merchant of the newest occurrence, or its description when there is none. */
   name: string;
   /** Median amount of the occurrences. */
   typical: number;
@@ -64,7 +64,7 @@ function monthly(dates: string[]): boolean {
 }
 
 /**
- * Outflows that repeat every month: the same description (and counterparty), amounts within 15% of the median,
+ * Outflows that repeat every month: the same merchant when known, else the same description (and counterparty), amounts within 15% of the median,
  * seen in at least three months with a monthly cadence. Series whose latest charge is more than two months old
  * before `today` are treated as cancelled and left out.
  */
@@ -75,7 +75,8 @@ export function detectRecurring(rows: Transaction[], today: Date, summary?: Summ
     if (!row.date || row.installment || !isSpending(row, summary) || row.amount === 0) continue;
     const name = normalizeName(row.description);
     if (!name) continue;
-    const key = row.counterparty ? `${keyOf(row.counterparty)}|${name}` : name;
+    const merchant = plain(row.merchant ?? '').trim();
+    const key = merchant ? `m|${merchant}` : row.counterparty ? `${keyOf(row.counterparty)}|${name}` : name;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
   const cutoff = Math.round(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / dayMs) - 62;
@@ -105,7 +106,7 @@ export function detectRecurring(rows: Transaction[], today: Date, summary?: Summ
     const lastAmount = Math.abs(last.amount);
     const change = typical > 0 ? (lastAmount - typical) / typical : 0;
     items.push({
-      key, name: last.description, typical, lastDate: last.date, lastAmount, nextDate: addMonths(last.date, 1), months: series.length,
+      key, name: last.merchant || last.description, typical, lastDate: last.date, lastAmount, nextDate: addMonths(last.date, 1), months: series.length,
       priceChanged: Math.abs(change) > priceChangeShare, change, monthly: typical, yearly: typical * 12,
     });
   }

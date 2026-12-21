@@ -86,6 +86,12 @@ describe('detectRecurring', () => {
     const parts = [9, 10, 11].map((m) => tx(`2026-${m < 10 ? '0' : ''}${m}-03`, 'TV', -100, { installment: { number: m - 8, total: 6 } }));
     expect(detectRecurring(parts, today).items).toHaveLength(0);
   });
+  it('groups by merchant when present and shows it as the name', () => {
+    const rows = [['2026-09-05', 'COMPRA 111'], ['2026-10-05', 'COMPRA 222'], ['2026-11-05', 'PAG*XYZ']].map(([date, description]) => tx(date, description, -30, { merchant: 'Gym Club' }));
+    const [item] = detectRecurring(rows, today).items;
+    expect(item.name).toBe('Gym Club');
+    expect(item.months).toBe(3);
+  });
   it('orders by monthly amount', () => {
     const rows = [...netflix, ...[9, 10, 11].map((m) => tx(`2026-${m < 10 ? '0' : ''}${m}-20`, 'Aluguel', -1500))];
     expect(detectRecurring(rows, today).items.map((item) => item.name)).toEqual(['Aluguel', 'Netflix 12']);

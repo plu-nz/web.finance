@@ -16,7 +16,7 @@ export interface Purchase {
   /** Month of the next installment, `YYYY-MM`. */
   nextMonth: string;
 }
-export interface FutureMonth { month: string; total: number; cards: Array<{ card: string; total: number }> }
+export interface FutureMonth { month: string; total: number; cards: Array<{ card: string; total: number; due?: string }> }
 export interface InstallmentReport { purchases: Purchase[]; months: FutureMonth[]; remaining: number }
 
 const stem = (description: string) => plain(description).replace(/[^a-z]+/g, ' ').trim();
@@ -29,7 +29,7 @@ export function cardLabel(row: Transaction): string {
 /**
  * Installment purchases still being paid, and what they add to each coming month. Rows of one purchase share a
  * description, installment count and card, and have consecutive installment numbers; only the newest one counts, so
- * a purchase is never added twice. The current month is included (its installment may not be in the sheet yet);
+ * a purchase is never added twice. When the newest row has a bill due date, the projection follows the due dates. The current month is included (its installment may not be in the sheet yet);
  * months already past are not projected.
  */
 export function projectInstallments(rows: Transaction[], today: Date, summary?: SummaryMap): InstallmentReport {
@@ -41,7 +41,7 @@ export function projectInstallments(rows: Transaction[], today: Date, summary?: 
   }
   const current = `${String(today.getFullYear()).padStart(4, '0')}-${String(today.getMonth() + 1).padStart(2, '0')}`;
   const purchases: Purchase[] = [];
-  const perMonth = new Map<string, Map<string, number>>();
+  const perMonth = new Map<string, Map<string, { total: number; due?: string }>>();
   for (const members of groups.values()) {
     // Split into chains of consecutive installment numbers, so two identical purchases are not merged.
     const chains: Transaction[][] = [];
@@ -56,11 +56,16 @@ export function projectInstallments(rows: Transaction[], today: Date, summary?: 
       const card = cardLabel(last);
       let nextMonth = '';
       for (let step = 1; step <= total - number; step += 1) {
-        const month = addMonths(`${last.date.slice(0, 7)}-01`, step).slice(0, 7);
+        // The bill due date moves one month per installment; without it, the purchase month does.
+        const due = last.billDue ? addMonths(last.billDue, step) : undefined;
+        const month = (due ?? addMonths(`${last.date.slice(0, 7)}-01`, step)).slice(0, 7);
         if (month < current) continue;
         nextMonth ||= month;
-        const cards = perMonth.get(month) ?? new Map<string, number>();
-        cards.set(card, (cards.get(card) ?? 0) + amount);
+        const cards = perMonth.get(month) ?? new Map<string, { total: number; due?: string }>();
+        const entry = cards.get(card) ?? { total: 0 };
+        entry.total += amount;
+        if (due && (!entry.due || due < entry.due)) entry.due = due;
+        cards.set(card, entry);
         perMonth.set(month, cards);
       }
       if (nextMonth) purchases.push({ description: last.description, card, number, total, remaining: total - number, amount, lastDate: last.date, nextMonth });
@@ -69,8 +74,8 @@ export function projectInstallments(rows: Transaction[], today: Date, summary?: 
   purchases.sort((a, b) => a.nextMonth.localeCompare(b.nextMonth) || b.amount - a.amount || a.description.localeCompare(b.description));
   const months = [...perMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, cards]) => ({
     month,
-    total: [...cards.values()].reduce((sum, value) => sum + value, 0),
-    cards: [...cards.entries()].map(([card, total]) => ({ card, total })).sort((a, b) => b.total - a.total),
+    total: [...cards.values()].reduce((sum, value) => sum + value.total, 0),
+    cards: [...cards.entries()].map(([card, entry]) => ({ card, total: entry.total, ...(entry.due ? { due: entry.due } : {}) })).sort((a, b) => b.total - a.total),
   }));
   return { purchases, months, remaining: purchases.reduce((sum, item) => sum + item.remaining * item.amount, 0) };
 }

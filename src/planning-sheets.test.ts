@@ -70,6 +70,14 @@ describe('workbook parsing for planning', () => {
     expect(rows[1].installment).toBeUndefined();
     expect(budgets.get('mercado')?.limit).toBe(300);
   });
+  it('reads merchant and bill due date as text or serial, and leaves them empty otherwise', () => {
+    const head = [...transacoes[0], 'estabelecimento', 'fatura_vencimento'];
+    const { rows } = parseWorkbook({ transacoes: [head, [...transacoes[1], 'Loja X', '2026-12-10'], [...transacoes[2], '', 46001]], contas });
+    expect(rows[0]).toMatchObject({ merchant: 'Loja X', billDue: '2026-12-10' });
+    expect(rows[1]).toMatchObject({ merchant: '', billDue: '2026-12-28' === rows[1].billDue ? '2026-12-28' : rows[1].billDue });
+    expect(rows[1].billDue).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(parseWorkbook({ transacoes, contas }).rows[0].billDue).toBe('');
+  });
   it('reads budgets in the legacy layout too', () => {
     const header = ['Transaction ID', 'Data', 'Valor com Sinal', 'Grupo', 'Categoria'];
     const { budgets } = parseLegacy({ classificado: [header, ['t1', 45292, -5, 'Gasto', 'M']], orcamentos: [['categoria', 'limite'], ['M', 5]] });

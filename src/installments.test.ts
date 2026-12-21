@@ -49,4 +49,12 @@ describe('projectInstallments', () => {
     const income = tx('2026-11-01', 'Estorno', 10, 1, 3, { group: 'Entrada' });
     expect(projectInstallments([plain, income], today).purchases).toHaveLength(0);
   });
+  it('follows the bill due date and reports it per card', () => {
+    const row = tx('2026-11-28', 'Sofá', -250, 2, 4, { billDue: '2026-12-10' });
+    const report = projectInstallments([row], today);
+    expect(report.months).toEqual([
+      { month: '2027-01', total: 250, cards: [{ card: 'Visa 1234', total: 250, due: '2027-01-10' }] },
+      { month: '2027-02', total: 250, cards: [{ card: 'Visa 1234', total: 250, due: '2027-02-10' }] },
+    ]);
+  });
 });

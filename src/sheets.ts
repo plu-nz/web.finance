@@ -23,6 +23,10 @@ export interface Transaction {
   cardFinal?: string;
   /** Counterparty document (`documento_contraparte`), used to recognize recurring payees. */
   counterparty?: string;
+  /** Merchant name (`estabelecimento`); '' when the workbook has none. */
+  merchant?: string;
+  /** Card bill due date (`fatura_vencimento`) as `YYYY-MM-DD`, or ''. */
+  billDue?: string;
   /** Installment `number` of `total` (`parcela` and `total_parcelas`), when the purchase is paid in installments. */
   installment?: { number: number; total: number };
 }
@@ -56,7 +60,7 @@ export const transactionSheet = 'classificado';
 export const workbookSheets = { transactions: 'transacoes', accounts: 'contas' } as const;
 /** Optional tabs read next to the transactions, by layout. */
 const workbookTabs = ['transacoes', 'contas', 'instituicoes', 'categorias', 'regras', 'pessoas', 'empresas', 'cnae_categoria', 'ajustes', 'orcamentos'] as const;
-const workbookColumns: Record<string, string> = { transacoes: 'A:Q', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', orcamentos: 'A:C', classificado: 'A:M' };
+const workbookColumns: Record<string, string> = { transacoes: 'A:S', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', orcamentos: 'A:C', classificado: 'A:M' };
 export const requiredWorkbookHeaders = ['transaction_id', 'data', 'valor'] as const;
 export const adjustmentSheet = 'ajustes';
 export const budgetSheet = 'orcamentos';
@@ -218,6 +222,8 @@ export function parseWorkbook(tabs: Tabs): Workbook {
     if (accountId) item.accountId = accountId;
     if (cardFinal) item.cardFinal = cardFinal;
     if (counterparty) item.counterparty = counterparty;
+    item.merchant = cellText(row.estabelecimento);
+    item.billDue = dateCell(row.fatura_vencimento);
     const number = toNumber(row.parcela), total = toNumber(row.total_parcelas);
     if (number >= 1 && total >= 2 && number <= total) item.installment = { number, total };
     return item;

@@ -22,7 +22,7 @@ export function InstallmentsCard(props: { store: FinanceStore; rows: Transaction
           <For each={report().months}>{(month) => <li class="plan-month">
             <span class="plan-month-head"><strong>{formatMonthLong(s().locale(), month.month)}</strong><strong>{s().number(month.total)}</strong></span>
             <span class="plan-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, month.total / peak() * 100)}%` }} /></span>
-            <span class="plan-meta"><For each={month.cards}>{(card, index) => <>{index() > 0 ? ' · ' : ''}{card.card} {s().number(card.total)}</>}</For></span>
+            <span class="plan-meta"><For each={month.cards}>{(card, index) => <>{index() > 0 ? ' · ' : ''}{card.card} {s().number(card.total)}{card.due ? ` (${s().t('installmentsDue')} ${s().date(card.due)})` : ''}</>}</For></span>
           </li>}</For>
         </ul>
         <h3 class="plan-subtitle">{s().t('installmentsPurchases')}</h3>
