@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@plunz/storybook':
-        specifier: github:plu-nz/lib.storybook#b75b1d5b5ec22fedb826207ea98e9c208732bc51
-        version: https://codeload.github.com/plu-nz/lib.storybook/tar.gz/b75b1d5b5ec22fedb826207ea98e9c208732bc51(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+        specifier: github:plu-nz/lib.storybook#078cd94fae2782cfca907ec322f041671a494baa
+        version: https://codeload.github.com/plu-nz/lib.storybook/tar.gz/078cd94fae2782cfca907ec322f041671a494baa(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@solidjs/web':
         specifier: ^2.0.3
         version: 2.0.5(solid-js@2.0.5)
@@ -769,8 +769,8 @@ packages:
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
 
-  '@plunz/storybook@https://codeload.github.com/plu-nz/lib.storybook/tar.gz/b75b1d5b5ec22fedb826207ea98e9c208732bc51':
-    resolution: {gitHosted: true, integrity: sha512-T/+wlJOlzaXve0Xp867wKTlNrQ1saM5nVQW7UNd7rp0vz4GkL882TiWHSQEwAvuVqe6oTjLjxq10iYrloJPFMg==, tarball: https://codeload.github.com/plu-nz/lib.storybook/tar.gz/b75b1d5b5ec22fedb826207ea98e9c208732bc51}
+  '@plunz/storybook@https://codeload.github.com/plu-nz/lib.storybook/tar.gz/078cd94fae2782cfca907ec322f041671a494baa':
+    resolution: {gitHosted: true, integrity: sha512-XzcLo7db1HEgeIAMYJFfkfv1l14aaJnBAb++9fmqcjX4Ibv4NyXW5B2dgB+tEbPAYxZgZ3YvG7qRwS01uuLZ7Q==, tarball: https://codeload.github.com/plu-nz/lib.storybook/tar.gz/078cd94fae2782cfca907ec322f041671a494baa}
     version: 0.1.0
     peerDependencies:
       '@solidjs/web': ^2.0.0
@@ -3035,7 +3035,7 @@ snapshots:
 
   '@oxc-project/types@0.163.0': {}
 
-  '@plunz/storybook@https://codeload.github.com/plu-nz/lib.storybook/tar.gz/b75b1d5b5ec22fedb826207ea98e9c208732bc51(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
+  '@plunz/storybook@https://codeload.github.com/plu-nz/lib.storybook/tar.gz/078cd94fae2782cfca907ec322f041671a494baa(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
     dependencies:
       '@solidjs/web': 2.0.5(solid-js@2.0.5)
       solid-js: 2.0.5

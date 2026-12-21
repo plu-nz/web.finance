@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@plunz/storybook": "github:plu-nz/lib.storybook#b75b1d5b5ec22fedb826207ea98e9c208732bc51",
+    "@plunz/storybook": "github:plu-nz/lib.storybook#078cd94fae2782cfca907ec322f041671a494baa",
     "@solidjs/web": "^2.0.3",
     "solid-js": "^2.0.3"
   },
