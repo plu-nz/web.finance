@@ -1,24 +1,36 @@
-import { For, Show } from 'solid-js';
-import { Button } from '@plunz/storybook';
+import { For, Show, createSignal } from 'solid-js';
 import type { FinanceStore } from '../finance-store';
-import { groups } from '../transactions';
+import { groupByDay } from '../transactions';
+import { EditSheet } from './EditSheet';
+import { LoadMore } from './LoadMore';
 
-/** Phone layout: one card per transaction. */
+/** Phone layout: compact rows grouped by day. Tapping a row opens the edit sheet. */
 export function TransactionList(props: { store: FinanceStore }) {
   const s = () => props.store;
+  const [editing, setEditing] = createSignal('');
+  let opener = '';
+  function edit(id: string) { opener = id; s().dismissNotice(); setEditing(id); }
+  function closeEdit() {
+    setEditing('');
+    const id = opener;
+    // A saved row is rebuilt, so look it up again to give focus back to the row that opened the sheet.
+    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-tx-id="${CSS.escape(id)}"]`)?.focus());
+  }
   return <Show when={s().filtered().length} fallback={<p class="empty-row">{s().connected() ? s().t('noRows') : s().t('noConnection')}</p>}>
-    <ul class="tx-cards">
-      <For each={s().filtered().slice(0, 250)}>{(row) => {
-        const draft = () => s().draftFor(row);
-        return <li class="tx-card">
-          <div class="tx-card-head"><strong>{row.description || '—'}</strong><span class={`amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}>{row.amount >= 0 ? '+' : '−'} {s().number(Math.abs(row.amount))}</span></div>
-          <p class="tx-card-meta">{s().date(row.date)} · {row.account || '—'}</p>
-          <label class="tx-field"><span>{s().t('category')}</span><input class="table-input" value={draft().category} onInput={(event) => s().changeDraft(row, 'category', event.currentTarget.value)} /></label>
-          <label class="tx-field"><span>{s().t('group')}</span><select class="table-input" value={draft().group} onChange={(event) => s().changeDraft(row, 'group', event.currentTarget.value)}><For each={groups}>{(group) => <option value={group.value}>{s().t(group.label)}</option>}</For></select></label>
-          <Button class="tx-save" size="sm" variant="outline" disabled={s().savingId() === row.id} onClick={() => void s().save(row)}>{s().savingId() === row.id ? s().t('saving') : s().t('save')}</Button>
-        </li>;
-      }}</For>
-    </ul>
-    <Show when={s().filtered().length > 250}><p class="more-row">{s().t('partial')}</p></Show>
+    <For each={groupByDay(s().page().shown)}>{(day) => <section class="tx-day" aria-label={s().date(day.date)}>
+      <h3>{s().day(day.date)}</h3>
+      <ul class="tx-list">
+        <For each={day.rows}>{(row) => <li>
+          <button type="button" class="tx-row" data-tx-id={row.id} aria-haspopup="dialog" onClick={() => edit(row.id)}>
+            <strong class="tx-row-title">{row.description || '—'}</strong>
+            <span class={`tx-row-amount amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}>{row.amount >= 0 ? '+' : '−'} {s().number(Math.abs(row.amount))}</span>
+            <span class="tx-row-meta">{row.account || '—'} · {s().drafts()[row.id]?.category ?? row.category}</span>
+            <Show when={s().drafts()[row.id]}><span class="tx-row-pending"><i aria-hidden="true" />{s().t('pending')}</span></Show>
+          </button>
+        </li>}</For>
+      </ul>
+    </section>}</For>
+    <LoadMore store={props.store} />
+    <EditSheet store={props.store} id={editing()} onClose={closeEdit} />
   </Show>;
 }

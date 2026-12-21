@@ -2,17 +2,19 @@ import { For, Show } from 'solid-js';
 import { Button } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import { groups } from '../transactions';
+import { LoadMore } from './LoadMore';
 
 /** Desktop layout: an editable table. */
 export function TransactionTable(props: { store: FinanceStore }) {
   const s = () => props.store;
   const t = (key: Parameters<FinanceStore['t']>[0]) => s().t(key);
-  return <div class="table-scroll">
+  return <>
+  <div class="table-scroll">
     <table>
       <thead><tr><th>{t('description')}</th><th>{t('date')}</th><th>{t('account')}</th><th>{t('amount')}</th><th>{t('category')}</th><th>{t('group')}</th><th><span class="visually-hidden">{t('save')}</span></th></tr></thead>
       <tbody>
         <Show when={s().filtered().length} fallback={<tr><td colspan="7" class="empty-row">{s().connected() ? t('noRows') : t('noConnection')}</td></tr>}>
-          <For each={s().filtered().slice(0, 250)}>{(row) => {
+          <For each={s().page().shown}>{(row) => {
             const draft = () => s().draftFor(row);
             return <tr>
               <td class="description-cell"><strong>{row.description || '—'}</strong><small>{row.id.slice(0, 10)}</small></td>
@@ -23,9 +25,10 @@ export function TransactionTable(props: { store: FinanceStore }) {
               <td><Button size="sm" variant="ghost" disabled={s().savingId() === row.id} onClick={() => void s().save(row)}>{s().savingId() === row.id ? t('saving') : t('save')}</Button></td>
             </tr>;
           }}</For>
-          <Show when={s().filtered().length > 250}><tr><td colspan="7" class="more-row">{t('partial')}</td></tr></Show>
         </Show>
       </tbody>
     </table>
-  </div>;
+  </div>
+  <LoadMore store={props.store} />
+  </>;
 }

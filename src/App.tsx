@@ -6,7 +6,7 @@ import { TopBar } from './components/TopBar';
 import { SetupCard } from './components/SetupCard';
 import { SummaryGrid } from './components/SummaryGrid';
 import { MonthlyChart } from './components/MonthlyChart';
-import { Filters } from './components/Filters';
+import { FilterBar, Filters } from './components/Filters';
 import { TransactionList } from './components/TransactionList';
 import { TransactionTable } from './components/TransactionTable';
 import { BottomNav } from './components/BottomNav';
@@ -18,7 +18,7 @@ function TransactionsCard(props: { store: FinanceStore }) {
   return <Card class="transactions-card" id="transactions">
     <div class="section-title"><div><p class="eyebrow">{s().t('activityEyebrow')}</p><h2>{s().t('activity')}</h2></div><span class="count-pill">{s().filtered().length}</span></div>
     <Filters store={props.store} />
-    <Show when={!s().narrow()} fallback={<TransactionList store={props.store} />}><TransactionTable store={props.store} /></Show>
+    <TransactionTable store={props.store} />
     <div class="table-footer"><span>{s().filtered().length} {s().t('rows')}</span><span>{s().t('adjustmentHint')}</span></div>
   </Card>;
 }
@@ -52,7 +52,12 @@ export default function App() {
             </Show>
           </Match>
           <Match when={store.tab() === 'transactions'}>
-            <Show when={store.connected()} fallback={<p class="empty-row">{t('noConnection')}</p>}><TransactionsCard store={store} /></Show>
+            <Show when={store.connected()} fallback={<p class="empty-row">{t('noConnection')}</p>}>
+              <FilterBar store={store} />
+              <p class="tx-count">{store.count(store.filtered().length)} {t('rows')}</p>
+              <TransactionList store={store} />
+              <p class="table-footer">{t('adjustmentHint')}</p>
+            </Show>
           </Match>
           <Match when={store.tab() === 'settings'}><SettingsView store={store} /></Match>
         </Switch>

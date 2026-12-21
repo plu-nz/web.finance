@@ -1,9 +1,9 @@
-import { createMemo, createSignal, onSettled } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled } from 'solid-js';
 import type { useLocale } from './locale';
 import { clearSession, restoreSession, saveSession } from './session';
 import { SheetsError, createAdjustmentsSheet, readTransactions, saveAdjustment, type SheetSettings, type Transaction } from './sheets';
-import { emptyFilters, filterTransactions, distinct, monthlySeries, summarize, type Draft, type Filters } from './transactions';
-import { formatCount, formatDate, formatMonth, formatNumber, formatTime } from './format';
+import { emptyFilters, filterTransactions, distinct, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
+import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
 
 export interface TokenState { value: string; expiresAt: number }
 export interface SpreadsheetSelection { id: string; name: string }
@@ -60,6 +60,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const [narrow, setNarrow] = createSignal(window.matchMedia(narrowQuery).matches);
   const [tab, setTab] = createSignal<Tab>('overview');
   const [confirmOpen, setConfirmOpen] = createSignal(false);
+  const [visible, setVisible] = createSignal(pageSize);
   let confirmResolve: ((accepted: boolean) => void) | null = null;
   let pendingToken: Promise<TokenState> | null = null;
   let silentFailedFor = '';
@@ -72,10 +73,15 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const filtered = createMemo(() => filterTransactions(transactions(), filters(), locale()));
   const totals = createMemo(() => summarize(filtered()));
   const chart = createMemo(() => monthlySeries(filtered()));
+  const page = createMemo(() => paginate(filtered(), visible()));
+  // A new filter starts again from the first page.
+  createEffect(() => filters(), () => { setVisible(pageSize); });
+  const loadMore = () => setVisible((current) => current + pageSize);
 
   const number = (value: number) => formatNumber(locale(), value);
   const count = (value: number) => formatCount(locale(), value);
   const date = (value: string) => formatDate(locale(), value);
+  const day = (value: string) => formatDay(locale(), value);
   const monthName = (value: string) => formatMonth(locale(), value);
 
   function setFilter(key: keyof Filters, value: string) { setFilters((current) => ({ ...current, [key]: value })); }
@@ -259,6 +265,10 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     setDrafts((current) => ({ ...current, [row.id]: { category: current[row.id]?.category ?? row.category, group: current[row.id]?.group ?? (row.group || 'Gasto'), [field]: value } }));
   }
 
+  function discardDraft(row: Transaction) {
+    setDrafts((current) => { const next = { ...current }; delete next[row.id]; return next; });
+  }
+
   /** Saves a row's draft as an adjustment. Resolves true when it was written. */
   async function save(row: Transaction): Promise<boolean> {
     const draft = draftFor(row);
@@ -304,11 +314,11 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   });
 
   return {
-    ...i18n, number, count, date, monthName,
+    ...i18n, number, count, date, day, monthName,
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
-    connected, accounts, categories, months, filtered, totals, chart,
-    connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, answerConfirm,
+    connected, accounts, categories, months, filtered, totals, chart, page, loadMore,
+    connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,
   };
 }
 export type FinanceStore = ReturnType<typeof createFinanceStore>;

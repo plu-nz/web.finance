@@ -17,3 +17,7 @@ export function formatMonth(locale: string, value: string): string {
 export function formatTime(locale: string, value: Date): string {
   return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(value);
 }
+export function formatDay(locale: string, value: string): string {
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? '—' : new Intl.DateTimeFormat(locale, { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' }).format(parsed);
+}
