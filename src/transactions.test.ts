@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from './sheets';
-import { activeFilterCount, distinct, emptyFilters, filterTransactions, groupByDay, monthlySeries, paginate, summarize } from './transactions';
+import { activeFilterCount, defaultFilters, distinct, emptyFilters, filterTransactions, groupByDay, monthlySeries, paginate, summarize } from './transactions';
 
 function tx(id: string, over: Partial<Transaction> = {}): Transaction {
   return { id, date: '2026-03-10', month: '2026-03', account: 'Nubank', description: 'Mercado', type: '', group: 'Gasto', category: 'Mercado', amount: -10, ...over };
@@ -17,13 +17,23 @@ describe('filterTransactions', () => {
     expect(filterTransactions(rows, { ...emptyFilters, query: ' UBER ' }, 'en').map((r) => r.id)).toEqual(['c']);
     expect(filterTransactions(rows, { ...emptyFilters, query: 'itaú' }, 'pt').map((r) => r.id)).toEqual(['c']);
   });
-  it('combines month, category and account filters', () => {
-    expect(filterTransactions(rows, { ...emptyFilters, month: '2026-03', category: 'Renda' }, 'en').map((r) => r.id)).toEqual(['b']);
+  it('combines period, category and account filters', () => {
+    expect(filterTransactions(rows, { ...emptyFilters, from: '2026-03-01', to: '2026-03-31', category: 'Renda' }, 'en').map((r) => r.id)).toEqual(['b']);
     expect(filterTransactions(rows, { ...emptyFilters, account: 'Itaú' }, 'en').map((r) => r.id)).toEqual(['c']);
   });
   it('counts only the filters behind the filter sheet', () => {
-    expect(activeFilterCount({ query: 'x', month: '2026-03', category: '', account: 'Nubank' })).toBe(2);
+    expect(activeFilterCount({ ...emptyFilters, query: 'x', category: '', account: 'Nubank', preset: '', from: '2026-03-01' })).toBe(2);
     expect(activeFilterCount(emptyFilters)).toBe(0);
+    expect(activeFilterCount(defaultFilters(new Date(2026, 2, 15)))).toBe(0);
+  });
+});
+
+describe('period filtering', () => {
+  it('includes both bounds and leaves a side open when empty', () => {
+    expect(filterTransactions(rows, { ...emptyFilters, from: '2026-02-01', to: '2026-02-01' }, 'en').map((r) => r.id)).toEqual(['c', 'd']);
+    expect(filterTransactions(rows, { ...emptyFilters, from: '2026-03-10' }, 'en').map((r) => r.id)).toEqual(['a', 'b']);
+    expect(filterTransactions(rows, { ...emptyFilters, to: '2026-02-28' }, 'en').map((r) => r.id)).toEqual(['c', 'd']);
+    expect(filterTransactions([tx('n', { date: '' })], { ...emptyFilters, from: '2026-01-01' }, 'en')).toEqual([]);
   });
 });
 

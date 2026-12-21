@@ -1,3 +1,4 @@
+import { defaultPreset, inRange, presetRange, type Preset } from './period';
 import type { Transaction } from './sheets';
 
 export type GroupKey = 'groupExpense' | 'groupCard' | 'groupIncome' | 'groupTransfer' | 'groupInvestment' | 'groupReserve';
@@ -9,8 +10,12 @@ export const groups: Array<{ value: string; label: GroupKey }> = [
 ];
 
 export interface Draft { category: string; group: string }
-export interface Filters { query: string; month: string; category: string; account: string }
-export const emptyFilters: Filters = { query: '', month: '', category: '', account: '' };
+/** `preset` is '' while the From/To dates are a custom range. An empty `from` or `to` leaves that side open. */
+export interface Filters { query: string; category: string; account: string; preset: Preset | ''; from: string; to: string }
+/** No restriction at all; the app starts from `defaultFilters` instead. */
+export const emptyFilters: Filters = { query: '', category: '', account: '', preset: 'all', from: '', to: '' };
+export function defaultFilters(today: Date): Filters { return { ...emptyFilters, preset: defaultPreset, ...presetRange(defaultPreset, today) }; }
+const customRange = (filters: Filters) => filters.preset === '' && (filters.from !== '' || filters.to !== '');
 
 /** Number of transactions shown first and added by each "load more". */
 export const pageSize = 50;
@@ -23,15 +28,15 @@ const isSpending = (row: Transaction, summary?: SummaryMap) => (row.group === 'G
 
 export function filterTransactions(rows: Transaction[], filters: Filters, locale: string): Transaction[] {
   const term = filters.query.trim().toLocaleLowerCase(locale);
-  return rows.filter((row) => (!filters.month || row.month === filters.month)
+  return rows.filter((row) => inRange(row.date, filters.from, filters.to)
     && (!filters.category || row.category === filters.category)
     && (!filters.account || row.account === filters.account)
     && (!term || `${row.description} ${row.account}`.toLocaleLowerCase(locale).includes(term)));
 }
 
-/** Number of filters that narrow the list, excluding the free-text search. */
+/** Filters behind the filter sheet that narrow the list: category, bank and a custom range (presets show in the pill row). */
 export function activeFilterCount(filters: Filters): number {
-  return [filters.month, filters.category, filters.account].filter(Boolean).length;
+  return [filters.category, filters.account].filter(Boolean).length + (customRange(filters) ? 1 : 0);
 }
 
 export function summarize(rows: Transaction[], summary?: SummaryMap): { incoming: number; outgoing: number; balance: number } {

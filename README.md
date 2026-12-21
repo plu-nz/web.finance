@@ -14,7 +14,7 @@ Google classifies `drive.file` as a non-sensitive, per-file scope. While the OAu
 
 - Entry, expense, net-balance, and transaction-count summary.
 - Monthly entry and expense chart.
-- Search and filters by month, category, and account.
+- A global period filter: presets for 7 days, 30 days (the default), this month, last month, 90 days, this year and all, plus custom From and To dates. Ranges are inclusive and use local calendar days. It applies to the totals, the transaction list and the counts; the monthly chart ignores it but respects the other filters. The period is kept in memory only. Search and category and bank filters sit beside it, and bank names are drawn in their institution color.
 - Category and group edits appended to `ajustes` (raw values, so text is never interpreted as a formula), with the newest change taking effect.
 - Silent token renewal before expiry and after an HTTP 401, with a clear sign-in prompt only when that fails.
 - Below 650px the app is a three-tab phone layout (Overview, Transactions, Settings) with a compact header, a net balance hero, compact transaction rows grouped by day, a bottom sheet to edit a category and group, and a filter sheet with removable chips. Transactions load in batches of 50. Wider screens keep the single page with an editable table. Both have a text alternative for the monthly chart.

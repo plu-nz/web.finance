@@ -212,7 +212,7 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
   .setup-form { grid-template-columns: 1fr auto; align-items: center; }
   .remember-row { grid-column: 1; }
   .connect-submit { grid-column: 2; grid-row: 1; width: auto; min-width: 230px; }
-  .filters { grid-template-columns: 1.5fr 1fr 1fr 1fr; }
+  .filters { grid-template-columns: 2fr 1fr; }
   .filters .plz-field:first-child { grid-column: auto; }
   .table-scroll { margin-inline: 0; padding-inline: 0; }
   .site-footer { padding-inline: 24px; }
@@ -220,3 +220,18 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 
 .bank-name { font-weight: 600; }
 .bank-cell small { display: block; margin-top: 3px; color: var(--quiet); font-size: 9px; }
+
+.period-pills { display: flex; gap: 8px; margin: 0 -14px 6px; padding: 0 14px 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.period-pills::-webkit-scrollbar { display: none; }
+.pill { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-soft); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.pill[aria-pressed="true"] { border-color: var(--green); background: #a6e3a122; color: var(--green); font-weight: 650; }
+.pill:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.period-phone { margin-bottom: 10px; }
+.period-range { margin: 2px 0 0; color: var(--quiet); font-size: 12px; }
+.sheet-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.period-panel { display: grid; gap: 12px; margin-bottom: 13px; }
+.period-panel .period-pills { margin: 0; padding: 0; flex-wrap: wrap; overflow: visible; }
+.period-panel .pill { min-height: 36px; font-size: 12px; }
+.period-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.period-fields .plz-field__label { font-size: 10px; }
+.period-fields .plz-field__input { min-height: 40px; font-size: 12px; }

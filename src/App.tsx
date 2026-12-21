@@ -7,6 +7,7 @@ import { SetupCard } from './components/SetupCard';
 import { SummaryGrid } from './components/SummaryGrid';
 import { MonthlyChart } from './components/MonthlyChart';
 import { FilterBar, Filters } from './components/Filters';
+import { PeriodPanel, PhonePeriod } from './components/PeriodFilter';
 import { TransactionList } from './components/TransactionList';
 import { TransactionTable } from './components/TransactionTable';
 import { SettingsView } from './components/SettingsView';
@@ -51,12 +52,14 @@ export default function App() {
         <Switch>
           <Match when={store.tab() === 'overview'}>
             <Show when={store.connected()} fallback={<SetupCard store={store} />}>
+              <PhonePeriod store={store} />
               <SummaryGrid store={store} />
               <MonthlyChart store={store} />
             </Show>
           </Match>
           <Match when={store.tab() === 'transactions'}>
             <Show when={store.connected()} fallback={<p class="empty-row">{t('noConnection')}</p>}>
+              <PhonePeriod store={store} />
               <FilterBar store={store} />
               <p class="tx-count">{store.count(store.filtered().length)} {t('rows')}</p>
               <TransactionList store={store} />
@@ -74,6 +77,7 @@ export default function App() {
         </section>
         {notice()}
         <Show when={!store.connected()}><SetupCard store={store} /></Show>
+        <Show when={store.connected()}><PeriodPanel store={store} /></Show>
         <SummaryGrid store={store} />
         <MonthlyChart store={store} />
         <TransactionsCard store={store} />

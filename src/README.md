@@ -3,6 +3,7 @@
 - [App.tsx](App.tsx) composes the dashboard: the desktop page, or the phone header, tab views and bottom navigation.
 - [finance-store.ts](finance-store.ts) owns Google OAuth, Picker, the token session, Sheets loading and saving, filters, drafts and notices.
 - [transactions.ts](transactions.ts) holds the pure filtering, totals, monthly series, day grouping and pagination helpers; [transactions.test.ts](transactions.test.ts) covers them.
+- [period.ts](period.ts) holds the period presets and inclusive range math; [period.test.ts](period.test.ts) covers month, year and leap-year boundaries.
 - [chart-nav.ts](chart-nav.ts) picks the month a keyboard key moves to in the monthly chart; [chart-nav.test.ts](chart-nav.test.ts) covers it.
 - [format.ts](format.ts) formats numbers, dates and months for the active locale; [format.test.ts](format.test.ts) covers it.
 - [components/](components/README.md) holds the presentational components, including the phone sheets and tabs.

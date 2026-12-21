@@ -3,7 +3,8 @@ import type { useLocale } from './locale';
 import { clearSession, restoreSession, saveSession } from './session';
 import { SheetsError, createAdjustmentsSheet, readWorkbook, saveAdjustment, type SheetSettings, type Transaction } from './sheets';
 import { emptyCatalog, type Catalog } from './classify';
-import { bankColors, emptyFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
+import { presetRange, type Preset } from './period';
+import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
 
 export interface TokenState { value: string; expiresAt: number }
@@ -51,7 +52,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const [token, setToken] = createSignal<TokenState | null>(restoreSession());
   const [transactions, setTransactions] = createSignal<Transaction[]>([]);
   const [catalog, setCatalog] = createSignal<Catalog>(emptyCatalog);
-  const [filters, setFilters] = createSignal<Filters>(emptyFilters);
+  const [filters, setFilters] = createSignal<Filters>(defaultFilters(new Date()));
   const [busy, setBusy] = createSignal(false);
   const [savingId, setSavingId] = createSignal('');
   const [drafts, setDrafts] = createSignal<Record<string, Draft>>({});
@@ -71,14 +72,14 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const settings = () => token() && spreadsheet() ? { spreadsheetId: spreadsheet()!.id, accessToken: token()!.value } : null;
   const accounts = createMemo(() => distinct(transactions(), 'account'));
   const categories = createMemo(() => distinct(transactions(), 'category'));
-  const months = createMemo(() => distinct(transactions(), 'month').reverse());
   const filtered = createMemo(() => filterTransactions(transactions(), filters(), locale()));
   const colors = createMemo(() => bankColors(transactions()));
   /** Category suggestions: the workbook's `categorias` when present, otherwise the categories in use. */
   const categorySuggestions = createMemo(() => catalog().categories.length ? catalog().categories : categories());
   const groupOptions = (current: string) => groupChoices(catalog().groups, current);
   const totals = createMemo(() => summarize(filtered(), catalog().summary));
-  const chart = createMemo(() => monthlySeries(filtered(), 8, catalog().summary));
+  // The chart shows months, so it ignores the period but keeps the other filters.
+  const chart = createMemo(() => monthlySeries(filterTransactions(transactions(), { ...filters(), from: '', to: '' }, locale()), 8, catalog().summary));
   const page = createMemo(() => paginate(filtered(), visible()));
   // A new filter starts again from the first page.
   createEffect(() => filters(), () => { setVisible(pageSize); });
@@ -90,8 +91,27 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const day = (value: string) => formatDay(locale(), value);
   const monthName = (value: string) => formatMonth(locale(), value);
 
-  function setFilter(key: keyof Filters, value: string) { setFilters((current) => ({ ...current, [key]: value })); }
-  function clearFilters() { setFilters((current) => ({ ...emptyFilters, query: current.query })); }
+  function setFilter(key: 'query' | 'category' | 'account', value: string) { setFilters((current) => ({ ...current, [key]: value })); }
+  function setPreset(preset: Preset) { setFilters((current) => ({ ...current, preset, ...presetRange(preset, new Date()) })); }
+  /** Editing a date makes the range custom; emptying both dates is the same as "all". */
+  function setRange(side: 'from' | 'to', value: string) {
+    setFilters((current) => {
+      const next = { ...current, [side]: value };
+      return next.from || next.to ? { ...next, preset: '' as const } : { ...next, preset: 'all' as const };
+    });
+  }
+  /** Clears category, bank and a custom range. Presets are chosen in the pill row and stay. */
+  function clearFilters() {
+    setFilters((current) => ({ ...current, category: '', account: '', ...(current.preset === '' ? { preset: 'all' as const, from: '', to: '' } : {}) }));
+  }
+  /** The active period as text, for example "22 Nov 2026 – 21 Dec 2026". */
+  const periodText = () => {
+    const { from, to } = filters();
+    if (from && to) return `${date(from)} – ${date(to)}`;
+    if (from) return `${t('since')} ${date(from)}`;
+    if (to) return `${t('until')} ${date(to)}`;
+    return t('allTime');
+  };
 
   let noticeTimer = 0;
   function showNotice(text: string, kind: NoticeKind = 'info') {
@@ -179,6 +199,8 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
       const workbook = await authed((current) => readWorkbook(current), spreadsheetId, currentToken);
       if (!token()) return;
       setCatalog(workbook.catalog);
+      // A preset follows the calendar, so a refresh recomputes it for today.
+      if (filters().preset) setPreset(filters().preset as Preset);
       setTransactions(workbook.rows.sort((a, b) => b.date.localeCompare(a.date)));
       setLastUpdated(formatTime(locale(), new Date()));
     } catch (error) { reportSheetError(error, 'loadError'); }
@@ -322,9 +344,9 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
 
   return {
     ...i18n, number, count, date, day, monthName,
-    spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, clearFilters,
+    spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setPreset, setRange, periodText, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
-    connected, accounts, categories, categorySuggestions, groupOptions, colors, months, filtered, totals, chart, page, loadMore,
+    connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, page, loadMore,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,
   };
 }
