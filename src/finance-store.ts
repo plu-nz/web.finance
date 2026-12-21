@@ -5,6 +5,7 @@ import { SheetsError, createAdjustmentsSheet, readWorkbook, saveAdjustment, type
 import { emptyCatalog, type Catalog } from './classify';
 import { presetRange, type Preset } from './period';
 import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
+import { createInsights } from './insights-store';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
 
 export interface TokenState { value: string; expiresAt: number }
@@ -80,6 +81,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const totals = createMemo(() => summarize(filtered(), catalog().summary));
   // The chart shows months, so it ignores the period but keeps the other filters.
   const chart = createMemo(() => monthlySeries(filterTransactions(transactions(), { ...filters(), from: '', to: '' }, locale()), 8, catalog().summary));
+  const insights = createInsights({ transactions, filters, locale, filtered, summary: () => catalog().summary });
   const page = createMemo(() => paginate(filtered(), visible()));
   // A new filter starts again from the first page.
   createEffect(() => filters(), () => { setVisible(pageSize); });
@@ -346,7 +348,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     ...i18n, number, count, date, day, monthName,
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setPreset, setRange, periodText, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
-    connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, page, loadMore,
+    connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, insights, page, loadMore,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,
   };
 }

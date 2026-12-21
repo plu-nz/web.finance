@@ -1,0 +1,102 @@
+/* Overview insights: headline, summary cards, bars, heatmap and flow. Dark theme tokens come from style.css. */
+.headline-card { margin-bottom: 12px; padding: 14px 16px; }
+.headline { margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+
+.kpi-phone, .kpi-desktop { display: grid; gap: 10px; margin-bottom: 13px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.kpi-card { min-width: 0; padding: 12px; }
+.kpi-card p { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+.kpi-card strong { display: block; overflow-wrap: anywhere; font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+.kpi-card small { display: block; margin-top: 7px; color: var(--quiet); font-size: 10px; }
+.kpi-card .saved { color: var(--blue); }
+.kpi-deltas { display: grid; gap: 2px; margin-top: 6px; }
+.hero-card .kpi-deltas { margin-top: 10px; }
+
+.delta { display: inline-block; color: var(--muted); font-size: 11px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.delta-arrow { font-weight: 700; }
+.delta-good .delta-arrow, .delta-good { color: var(--green); }
+.delta-bad .delta-arrow, .delta-bad { color: var(--red); }
+.delta-label { color: var(--muted); }
+
+.insights { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; margin-bottom: 13px; }
+.insight-card { min-width: 0; margin: 0; }
+.insight-card .section-title { margin-bottom: 8px; }
+.insight-hint { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+.insight-card .empty-row { margin: 8px 0 0; }
+
+.bar-list, .bar-sub { margin: 0; padding: 0; list-style: none; }
+.bar-list > li { border-bottom: 1px solid #252525; }
+.bar-list > li:last-child { border-bottom: 0; }
+.bar-row { display: grid; width: 100%; gap: 6px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.bar-button { min-height: 44px; cursor: pointer; }
+.bar-button:hover { background: var(--surface-soft); }
+.bar-button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.bar-button[aria-current="true"] .bar-name { text-decoration: underline; text-underline-offset: 3px; }
+.bar-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-width: 0; }
+.bar-name { min-width: 0; flex: 1 1 8ch; overflow-wrap: anywhere; color: var(--text); font-size: 13px; }
+.bar-value { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bar-track { display: block; height: 8px; background: var(--surface-soft); }
+.bar-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--orange); }
+.bar-detail { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.bar-sub { display: grid; gap: 8px; margin: 0 0 10px 14px; }
+.bar-sub .bar-track { height: 5px; }
+.bar-sub .bar-name, .bar-sub .bar-value { font-size: 11px; }
+.bar-sub li { display: grid; gap: 4px; }
+.more-button { min-height: 44px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.more-button:focus-visible, .heat-cell:focus-visible, .flow-scroll:focus-visible, .alt-table summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.heat { display: flex; align-items: flex-start; gap: 6px; }
+.heat-weekdays, .heat-week { display: grid; grid-template-rows: 16px repeat(7, 20px); gap: 4px; }
+.heat-weekdays { flex: none; color: var(--muted); font-size: 10px; text-align: center; }
+.heat-day-name { line-height: 20px; }
+.heat-scroll { min-width: 0; flex: 1; overflow-x: auto; padding: 0 0 8px; overscroll-behavior-inline: contain; }
+.heat-weeks { display: flex; width: max-content; gap: 4px; }
+.heat-month { color: var(--muted); font-size: 10px; line-height: 16px; white-space: nowrap; }
+.heat-cell { display: block; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 3px; background: #252525; }
+button.heat-cell { cursor: pointer; }
+.heat-blank { background: transparent; }
+.heat-l0 { background: #252525; }
+.heat-l1 { background: #5e3a1f; }
+.heat-l2 { background: #8f5522; }
+.heat-l3 { background: #c9742c; }
+.heat-l4 { background: #fab387; }
+.heat-cell[aria-current="true"] { box-shadow: 0 0 0 2px var(--text); }
+.heat-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 6px; }
+.heat-detail { min-height: 1.5em; margin: 0; color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
+.heat-legend { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+.heat-legend i { display: block; width: 12px; height: 12px; border-radius: 2px; }
+
+.flow-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
+.flow-svg { display: block; width: 100%; min-width: 780px; height: auto; }
+.flow-link { fill: none; stroke: var(--tone); stroke-opacity: .32; }
+.flow-node rect { fill: var(--tone); }
+.flow-node text { fill: var(--text); font-size: 11px; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+[data-tone="green"] { --tone: #0aac23; }
+[data-tone="orange"] { --tone: #e76624; }
+[data-tone="blue"] { --tone: #338ced; }
+[data-tone="teal"] { --tone: #00a888; }
+[data-tone="red"] { --tone: #eb6263; }
+[data-tone="gray"] { --tone: #858585; }
+
+.alt-table { margin-top: 6px; }
+.alt-table summary { display: flex; min-height: 44px; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer; }
+.alt-scroll { max-height: 320px; overflow: auto; }
+.alt-table table { min-width: 0; white-space: normal; }
+.alt-table th, .alt-table td { font-size: 12px; }
+.alt-table td:last-child, .alt-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 650px) {
+  .headline { font-size: 17px; }
+  .kpi-card { min-height: 128px; padding: 16px; }
+  .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kpi-card strong { font-size: 20px; }
+  .insights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .heat-card, .flow-card, .insights > :nth-child(4) { grid-column: 1 / -1; }
+}
+@media (max-width: 649px) {
+  .bar-name { font-size: 14px; }
+  .bar-value { font-size: 13px; }
+  .delta { font-size: 12px; }
+  .heat-detail, .heat-legend { font-size: 13px; }
+  .kpi-card p { font-size: 13px; }
+}

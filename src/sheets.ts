@@ -14,6 +14,12 @@ export interface Transaction {
   amount: number;
   /** Account nickname (`contas.apelido`), when it adds to the bank name. */
   accountLabel?: string;
+  /** Company name from `empresas.razao_social`, or person name from `pessoas.nome`, when `documento_contraparte` matches. */
+  counterparty?: string;
+  /** Merchant name from `estabelecimento`, when present. */
+  merchant?: string;
+  /** Card bill due date (`fatura_vencimento`) as `YYYY-MM-DD`; absent when not a card row. */
+  billDue?: string;
   /** Bank name color: a validated `#rrggbb` that is readable on the dark interface. */
   color?: string;
 }
@@ -46,7 +52,7 @@ export const transactionSheet = 'classificado';
 export const workbookSheets = { transactions: 'transacoes', accounts: 'contas' } as const;
 /** Optional tabs read next to the transactions, by layout. */
 const workbookTabs = ['transacoes', 'contas', 'instituicoes', 'categorias', 'regras', 'pessoas', 'empresas', 'cnae_categoria', 'ajustes'] as const;
-const workbookColumns: Record<string, string> = { transacoes: 'A:Q', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', classificado: 'A:M' };
+const workbookColumns: Record<string, string> = { transacoes: 'A:S', contas: 'A:H', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', classificado: 'A:M' };
 export const requiredWorkbookHeaders = ['transaction_id', 'data', 'valor'] as const;
 export const adjustmentSheet = 'ajustes';
 export const requiredTransactionHeaders = ['Transaction ID', 'Data', 'Valor com Sinal', 'Grupo', 'Categoria'] as const;
@@ -188,6 +194,16 @@ export function parseWorkbook(tabs: Tabs): Workbook {
   for (const row of table(tabs.contas ?? [], true)) {
     accounts.set(keyOf(row.account_id), { connection: keyOf(row.connection_id), label: cellText(row.apelido) });
   }
+  const companies = new Map<string, string>();
+  for (const row of table(tabs.empresas ?? [], true)) {
+    const name = cellText(row.razao_social);
+    if (name && cellText(row.cnpj)) companies.set(keyOf(row.cnpj), name);
+  }
+  const people = new Map<string, string>();
+  for (const row of table(tabs.pessoas ?? [], true)) {
+    const name = cellText(row.nome);
+    if (name && cellText(row.documento)) people.set(keyOf(row.documento), name);
+  }
   const classifier = buildClassifier(tabs);
   const result = table(rows, true).map((row: Tx) => {
     const id = cellText(row.transaction_id);
@@ -200,6 +216,13 @@ export function parseWorkbook(tabs: Tabs): Workbook {
       id, date, month: date.slice(0, 7), account: name, description: cellText(row.descricao),
       type: cellText(row.operation_type), group, category, amount: toNumber(row.valor),
     };
+    const document = cellText(row.documento_contraparte);
+    const company = document ? companies.get(keyOf(document)) ?? people.get(keyOf(document)) : undefined;
+    if (company) item.counterparty = company;
+    const merchant = cellText(row.estabelecimento);
+    if (merchant) item.merchant = merchant;
+    const billDue = dateCell(row.fatura_vencimento);
+    if (billDue) item.billDue = billDue;
     if (account?.label && account.label !== name) item.accountLabel = account.label;
     if (bank?.color) item.color = bank.color;
     return item;

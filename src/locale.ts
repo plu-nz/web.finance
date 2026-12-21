@@ -20,6 +20,15 @@ const translations = {
     continue: 'Continue',
     settings: 'Settings', dismiss: 'Dismiss', spreadsheet: 'Spreadsheet',
     filters: 'Filters', clearFilters: 'Clear filters', showResults: 'Show results', removeFilter: 'Remove filter', pending: 'Unsaved', editTransaction: 'Edit transaction', closeSheet: 'Close', loadMore: 'Load more', discard: 'Discard changes', summaryHint: 'Net balance for the selected period',
+    // Overview insights
+    insightsEyebrow: 'INSIGHTS', deltaNew: 'new', deltaPrevious: 'vs previous period', deltaAverage: 'vs average of 3 periods',
+    headlineSurplus: 'You earned more than you spent: {amount} left over.', headlineDeficit: 'You spent more than you earned: {amount} short.', headlineEven: 'Income and spending were even.',
+    headlineTop: 'The biggest expense was {category}, with {share} of the total.', headlineEmpty: 'No transactions in this period.',
+    uncategorized: 'Uncategorized', spendingByCategory: 'Spending by category', categoryHint: 'Tap a category to see its transactions.', noSpending: 'No spending in this period.',
+    showAll: 'Show all', showLess: 'Show less', spendingByBank: 'Spending by bank', topDestinations: 'Where the money goes', showTable: 'Show as table',
+    dailySpending: 'Daily spending', heatNone: 'no spending', heatLast12: 'Last 12 months', heatDay: '{date}: {amount}', heatLess: 'Less', heatMore: 'More',
+    flowTitle: 'Money flow', flowOther: 'Other', flowReserveOut: 'Savings withdrawn', flowInvestedOut: 'Investments withdrawn', flowDeficit: 'Deficit', flowTotal: 'Total', flowLeft: 'Unallocated',
+    flowFrom: 'From', flowTo: 'To', noFlow: 'No money moved in this period.',
   },
   pt: {
     title: 'Suas finanças em foco', metaDescription: 'Uma visão privada das suas finanças, com dados da sua planilha Google.', brandLabel: 'Finance da PLUNZ', personalLabel: 'FINANÇAS PESSOAIS', skipContent: 'Pular para o conteúdo', navigation: 'Navegação principal', overview: 'Visão geral', transactions: 'Transações', connected: 'Google Sheets conectado', disconnected: 'Desconectado',
@@ -38,6 +47,15 @@ const translations = {
     continue: 'Continuar',
     settings: 'Configurações', dismiss: 'Fechar', spreadsheet: 'Planilha',
     filters: 'Filtros', clearFilters: 'Limpar filtros', showResults: 'Ver resultados', removeFilter: 'Remover filtro', pending: 'Não salvo', editTransaction: 'Editar transação', closeSheet: 'Fechar', loadMore: 'Carregar mais', discard: 'Descartar alterações', summaryHint: 'Saldo líquido no período selecionado',
+    // Overview insights
+    insightsEyebrow: 'INSIGHTS', deltaNew: 'novo', deltaPrevious: 'vs período anterior', deltaAverage: 'vs média de 3 períodos',
+    headlineSurplus: 'Entrou mais do que saiu: sobraram {amount}.', headlineDeficit: 'Saiu mais do que entrou: faltaram {amount}.', headlineEven: 'Entrou e saiu o mesmo valor.',
+    headlineTop: 'O maior gasto foi {category}, com {share} do total.', headlineEmpty: 'Sem transações neste período.',
+    uncategorized: 'Sem categoria', spendingByCategory: 'Gastos por categoria', categoryHint: 'Toque em uma categoria para ver as transações.', noSpending: 'Sem gastos neste período.',
+    showAll: 'Ver todas', showLess: 'Ver menos', spendingByBank: 'Gastos por banco', topDestinations: 'Para onde vai o dinheiro', showTable: 'Ver como tabela',
+    dailySpending: 'Gastos por dia', heatNone: 'sem gastos', heatLast12: 'Últimos 12 meses', heatDay: '{date}: {amount}', heatLess: 'Menos', heatMore: 'Mais',
+    flowTitle: 'Fluxo do dinheiro', flowOther: 'Outros', flowReserveOut: 'Reserva retirada', flowInvestedOut: 'Investimentos resgatados', flowDeficit: 'Déficit', flowTotal: 'Total', flowLeft: 'Sem destino',
+    flowFrom: 'De', flowTo: 'Para', noFlow: 'Nenhum dinheiro se moveu neste período.',
   },
   es: {
     title: 'Tus finanzas, en foco', metaDescription: 'Una vista privada de tus finanzas, con datos de tu hoja de Google.', brandLabel: 'Finance de PLUNZ', personalLabel: 'FINANZAS PERSONALES', skipContent: 'Ir al contenido', navigation: 'Navegación principal', overview: 'Resumen', transactions: 'Transacciones', connected: 'Google Sheets conectado', disconnected: 'Desconectado',
@@ -56,6 +74,15 @@ const translations = {
     continue: 'Continuar',
     settings: 'Configuración', dismiss: 'Cerrar', spreadsheet: 'Hoja',
     filters: 'Filtros', clearFilters: 'Borrar filtros', showResults: 'Ver resultados', removeFilter: 'Quitar filtro', pending: 'Sin guardar', editTransaction: 'Editar transacción', closeSheet: 'Cerrar', loadMore: 'Cargar más', discard: 'Descartar cambios', summaryHint: 'Saldo neto del período seleccionado',
+    // Overview insights
+    insightsEyebrow: 'ANÁLISIS', deltaNew: 'nuevo', deltaPrevious: 'vs período anterior', deltaAverage: 'vs promedio de 3 períodos',
+    headlineSurplus: 'Entró más de lo que salió: sobraron {amount}.', headlineDeficit: 'Salió más de lo que entró: faltaron {amount}.', headlineEven: 'Entró y salió el mismo importe.',
+    headlineTop: 'El mayor gasto fue {category}, con {share} del total.', headlineEmpty: 'Sin transacciones en este período.',
+    uncategorized: 'Sin categoría', spendingByCategory: 'Gastos por categoría', categoryHint: 'Toca una categoría para ver sus transacciones.', noSpending: 'Sin gastos en este período.',
+    showAll: 'Ver todas', showLess: 'Ver menos', spendingByBank: 'Gastos por banco', topDestinations: 'A dónde va el dinero', showTable: 'Ver como tabla',
+    dailySpending: 'Gastos por día', heatNone: 'sin gastos', heatLast12: 'Últimos 12 meses', heatDay: '{date}: {amount}', heatLess: 'Menos', heatMore: 'Más',
+    flowTitle: 'Flujo del dinero', flowOther: 'Otros', flowReserveOut: 'Reserva retirada', flowInvestedOut: 'Inversiones retiradas', flowDeficit: 'Déficit', flowTotal: 'Total', flowLeft: 'Sin asignar',
+    flowFrom: 'De', flowTo: 'A', noFlow: 'No se movió dinero en este período.',
   },
 } as const;
 

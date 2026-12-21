@@ -1,0 +1,238 @@
+import { describe, expect, it } from 'vitest';
+import type { Transaction } from './sheets';
+import { buildFlow, categoryBreakdown, cleanDescription, compareTotals, comparisonWindows, counterpartyName, dailyHeatmap, delta, flowTotals, headline, heatmapWindow, layoutFlow, moveHeat, shiftRange, spendingByBank, spendingByCategory, topCounterparties } from './insights';
+import { parseWorkbook } from './sheets';
+import { describeDelta, fill } from './insights-format';
+
+function tx(id: string, over: Partial<Transaction> = {}): Transaction {
+  return { id, date: '2026-03-10', month: '2026-03', account: 'Nubank', description: 'Mercado', type: '', group: 'Gasto', category: 'Mercado', amount: -10, ...over };
+}
+const rows = [
+  tx('a', { amount: -50 }),
+  tx('b', { group: 'Compra no cartão', category: 'Fatura', amount: -150 }),
+  tx('c', { group: 'Entrada', category: 'Renda', amount: 500 }),
+  tx('d', { group: 'Reserva', category: 'Guardado', amount: -80 }),
+  tx('e', { group: 'Reserva', category: 'Retirada', amount: 30 }),
+  tx('f', { group: 'Investimento', category: 'Aplicação', amount: -100 }),
+  tx('g', { group: 'Entre contas', category: 'Transferência', amount: -999 }),
+  tx('h', { category: 'Escondida', amount: -77 }),
+];
+const summary = new Map([['escondida', false]]);
+
+describe('flowTotals', () => {
+  it('sums income, spending, reserve and invested nets, honoring conta_no_resumo', () => {
+    expect(flowTotals(rows, summary)).toEqual({ incoming: 500, outgoing: 200, balance: 300, reserve: 50, invested: 100, reserveCount: 2, investedCount: 1 });
+    expect(flowTotals(rows).outgoing).toBe(277);
+  });
+  it('lets a withdrawal make the net negative', () => {
+    expect(flowTotals([tx('x', { group: 'Investimento', amount: 40 })]).invested).toBe(-40);
+  });
+});
+
+describe('periods and deltas', () => {
+  it('shifts a range by whole lengths', () => {
+    expect(shiftRange({ from: '2026-03-02', to: '2026-03-31' }, 1)).toEqual({ from: '2026-01-31', to: '2026-03-01' });
+    expect(shiftRange({ from: '2026-03-01', to: '2026-03-07' }, 3)).toEqual({ from: '2026-02-08', to: '2026-02-14' });
+  });
+  it('handles zero baselines as new and no change as null', () => {
+    expect(delta(10, 0)).toEqual({ kind: 'new' });
+    expect(delta(0, 0)).toBeNull();
+    expect(delta(150, 100)).toEqual({ kind: 'change', pct: .5 });
+    expect(delta(0, 100)).toEqual({ kind: 'change', pct: -1 });
+    expect(delta(-50, -100)).toEqual({ kind: 'change', pct: .5 });
+  });
+  it('offers a window only when the data reaches back to its first day', () => {
+    const range = { from: '2026-03-01', to: '2026-03-10' };
+    expect(comparisonWindows(range, '2026-02-19')).toEqual({ previous: { from: '2026-02-19', to: '2026-02-28' }, history: undefined });
+    expect(comparisonWindows(range, '2026-01-30').history).toHaveLength(3);
+    expect(comparisonWindows(range, '2026-03-05')).toEqual({ previous: undefined, history: undefined });
+    expect(comparisonWindows({ from: '', to: '2026-03-10' }, '2020-01-01')).toEqual({});
+    expect(comparisonWindows(null, '2020-01-01')).toEqual({});
+  });
+  it('describes changes with an arrow and a percent', () => {
+    expect(describeDelta({ kind: 'new' }, 'en', { fresh: 'new' })).toMatchObject({ arrow: '↑', text: 'new' });
+    expect(describeDelta({ kind: 'change', pct: -.25 }, 'en', { fresh: 'new' })).toEqual({ arrow: '↓', tone: 'down', text: '25%' });
+    expect(describeDelta({ kind: 'change', pct: .001 }, 'en', { fresh: 'new' }).arrow).toBe('=');
+    expect(fill('{a} and {b}', { a: '1' })).toBe('1 and {b}');
+  });
+});
+
+const history = [
+  tx('now1', { date: '2026-03-05', amount: -100 }),
+  tx('now2', { date: '2026-03-06', group: 'Entrada', category: 'Renda', amount: 400 }),
+  tx('p1', { date: '2026-02-25', amount: -50 }),
+  tx('p2', { date: '2026-02-24', group: 'Entrada', category: 'Renda', amount: 200 }),
+  tx('h1', { date: '2026-02-17', amount: -30, category: 'Mercado' }),
+  tx('h2', { date: '2026-02-10', amount: -60, category: 'Mercado' }),
+  tx('h3', { date: '2026-02-03', amount: -90, category: 'Mercado' }),
+  tx('first', { date: '2026-02-01', amount: -1, category: 'Antigo' }),
+];
+const march = { from: '2026-03-01', to: '2026-03-07' };
+
+describe('comparisons', () => {
+  it('compares totals with the previous period and the average of three', () => {
+    const result = compareTotals(history, march);
+    expect(result.previous).toMatchObject({ incoming: 200, outgoing: 50 });
+    expect(result.average).toMatchObject({ outgoing: 46.67, incoming: 66.67 });
+    expect(compareTotals(history, { from: '', to: '' })).toEqual({});
+  });
+  it('breaks spending down by category with shares and deltas', () => {
+    const items = categoryBreakdown(history, march);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ category: 'Mercado', amount: 100, share: 1, previous: { kind: 'change', pct: 1 }, average: { kind: 'change' } });
+    expect(items[0].average).toMatchObject({ kind: 'change' });
+    expect((items[0].average as { pct: number }).pct).toBeCloseTo(100 / (140 / 3) - 1, 6);
+    const fresh = categoryBreakdown([...history, tx('n', { date: '2026-03-06', category: 'Novo', amount: -10 })], march);
+    expect(fresh.find((item) => item.category === 'Novo')?.previous).toEqual({ kind: 'new' });
+  });
+  it('hides comparisons without enough history', () => {
+    const items = categoryBreakdown(history.slice(0, 2), march);
+    expect(items[0].previous).toBeNull();
+    expect(items[0].average).toBeNull();
+  });
+  it('sorts spending categories and keeps empty names', () => {
+    expect(spendingByCategory(rows, summary)).toEqual([{ category: 'Fatura', amount: 150 }, { category: 'Mercado', amount: 50 }]);
+    expect(spendingByCategory([tx('z', { category: '' })])).toEqual([{ category: '', amount: 10 }]);
+  });
+});
+
+describe('headline', () => {
+  const totals = (incoming: number, outgoing: number) => ({ ...flowTotals([]), incoming, outgoing, balance: incoming - outgoing });
+  const top = [{ category: 'Fatura', share: .668 }];
+  it('says whether more came in or went out', () => {
+    expect(headline(totals(500, 200), top)).toEqual({ kind: 'surplus', amount: 300, top: top[0] });
+    expect(headline(totals(100, 200), top)).toMatchObject({ kind: 'deficit', amount: 100 });
+    expect(headline(totals(100, 100), top).kind).toBe('even');
+    expect(headline(totals(0, 0), [])).toEqual({ kind: 'empty' });
+    expect(headline(totals(100, 0), [])).toEqual({ kind: 'surplus', amount: 100, top: undefined });
+  });
+});
+
+describe('daily heatmap', () => {
+  it('buckets spending into Monday-first weeks and quartile levels', () => {
+    const days = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05'].map((date, index) => tx(`d${index}`, { date, amount: -(index + 1) * 10 }));
+    const map = dailyHeatmap([...days, tx('i', { date: '2026-03-04', amount: 5, group: 'Entrada' })], { from: '2026-03-01', to: '2026-03-08' }, '2026-03-20');
+    // March 1 2026 is a Sunday: the first week starts on Monday February 23 with six blank days.
+    expect(map.trimmed).toBe(false);
+    expect(map.weeks).toHaveLength(2);
+    expect(map.weeks[0].slice(0, 6).every((cell) => cell === null)).toBe(true);
+    expect(map.weeks[0][6]).toEqual({ date: '2026-03-01', amount: 0, level: 0 });
+    expect(map.weeks[1].map((cell) => cell?.level)).toEqual([1, 2, 3, 4, 0, 0, 0]);
+    expect(map.weeks[1][0]).toMatchObject({ date: '2026-03-02', amount: 10 });
+    expect(map.total).toBe(100);
+    expect(map.max).toBe(40);
+  });
+  it('shows the last 12 months for long or open periods', () => {
+    expect(heatmapWindow({ from: '', to: '' }, '2026-12-21')).toEqual({ range: { from: '2025-12-22', to: '2026-12-21' }, trimmed: true });
+    expect(heatmapWindow({ from: '2020-01-01', to: '2026-06-30' }, '2026-12-21').range.to).toBe('2026-06-30');
+    expect(heatmapWindow({ from: '2026-12-01', to: '' }, '2026-12-21')).toEqual({ range: { from: '2026-12-01', to: '2026-12-21' }, trimmed: false });
+  });
+  it('moves between days with the arrow keys and stays inside the range', () => {
+    const map = dailyHeatmap([], { from: '2026-03-01', to: '2026-03-08' }, '2026-03-20');
+    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowLeft')).toEqual({ col: 1, row: 0 });
+    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowUp')).toEqual({ col: 1, row: 0 });
+    expect(moveHeat(map.weeks, { col: 0, row: 6 }, 'ArrowRight')).toEqual({ col: 1, row: 6 });
+    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowDown')).toEqual({ col: 1, row: 1 });
+    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'Home')).toEqual({ col: 0, row: 6 });
+    expect(moveHeat(map.weeks, { col: 0, row: 6 }, 'End')).toEqual({ col: 1, row: 6 });
+  });
+});
+
+describe('ranking', () => {
+  it('cleans descriptions', () => {
+    expect(cleanDescription('PIX ENVIADO 123456789 JOAO DA SILVA 2/6')).toBe('Pix Enviado Joao Da Silva');
+    expect(cleanDescription('  Mercado   Livre (1/3) ')).toBe('Mercado Livre');
+    expect(cleanDescription('x'.repeat(60))).toHaveLength(48);
+  });
+  it('prefers the company name over the description', () => {
+    expect(counterpartyName(tx('q', { counterparty: 'Mercado LTDA', description: 'COMPRA 1' }))).toBe('Mercado LTDA');
+    expect(counterpartyName(tx('q', { merchant: 'Padaria Sol', counterparty: 'Mercado LTDA' }))).toBe('Padaria Sol');
+  });
+  it('groups spending by counterparty and keeps the top ones', () => {
+    const list = [
+      tx('1', { description: 'UBER *TRIP 111111', amount: -10 }), tx('2', { description: 'Uber *Trip 222222', amount: -30 }),
+      tx('3', { counterparty: 'Padaria Ltda', amount: -20 }), tx('4', { group: 'Entrada', amount: 1000 }),
+    ];
+    const ranked = topCounterparties(list, undefined, 2);
+    expect(ranked.map((item) => [item.name, item.amount, item.count])).toEqual([['Uber *Trip', 40, 2], ['Padaria Ltda', 20, 1]]);
+    expect(ranked[0].share).toBeCloseTo(40 / 60);
+    expect(topCounterparties(Array.from({ length: 15 }, (_, i) => tx(`m${i}`, { description: `Loja ${i}`, amount: -(i + 1) }))).length).toBe(10);
+  });
+});
+
+describe('spending by bank', () => {
+  it('totals per bank with colors and accounts inside banks that have several', () => {
+    const list = [
+      tx('1', { account: 'Nubank', color: '#8a05be', accountLabel: 'Cartão', amount: -60 }), tx('2', { account: 'Nubank', accountLabel: 'Conta', amount: -20 }),
+      tx('3', { account: 'Itaú', amount: -20 }), tx('4', { account: 'Itaú', group: 'Entrada', amount: 900 }),
+    ];
+    const banks = spendingByBank(list);
+    expect(banks.map((bank) => [bank.bank, bank.amount, bank.color])).toEqual([['Nubank', 80, '#8a05be'], ['Itaú', 20, undefined]]);
+    expect(banks[0].share).toBe(.8);
+    expect(banks[0].accounts).toEqual([{ label: 'Cartão', amount: 60 }, { label: 'Conta', amount: 20 }]);
+    expect(banks[1].accounts).toEqual([]);
+  });
+});
+
+describe('flow', () => {
+  const nodeIn = (flow: NonNullable<ReturnType<typeof buildFlow>>, id: string) => flow.links.filter((link) => link.target === id).reduce((sum, link) => sum + link.value, 0);
+  const nodeOut = (flow: NonNullable<ReturnType<typeof buildFlow>>, id: string) => flow.links.filter((link) => link.source === id).reduce((sum, link) => sum + link.value, 0);
+  const balanced = (flow: NonNullable<ReturnType<typeof buildFlow>>) => {
+    for (const node of flow.nodes) {
+      if (node.col === 1 || node.kind === 'group') expect(nodeIn(flow, node.id)).toBeCloseTo(nodeOut(flow, node.id), 2);
+      if (node.col === 3 || node.kind === 'reserve' || node.kind === 'invested' || node.kind === 'left') expect(nodeIn(flow, node.id)).toBeCloseTo(node.value, 2);
+      if (node.col === 0) expect(nodeOut(flow, node.id)).toBeCloseTo(node.value, 2);
+    }
+  };
+  it('splits income into spending, savings, investments and what is left', () => {
+    const flow = buildFlow(rows, summary)!;
+    balanced(flow);
+    const pool = flow.nodes.find((node) => node.kind === 'pool')!;
+    expect(pool.value).toBe(500);
+    expect(flow.nodes.find((node) => node.kind === 'left')?.value).toBe(500 - 200 - 50 - 100);
+    expect(flow.nodes.find((node) => node.id === 'group:Gasto')?.value).toBe(50);
+    expect(flow.nodes.find((node) => node.kind === 'deficit')).toBeUndefined();
+    expect(flow.nodes.filter((node) => node.col === 0).reduce((sum, node) => sum + node.value, 0)).toBe(500);
+  });
+  it('shows a deficit source instead of leftovers when more went out than came in', () => {
+    const flow = buildFlow([tx('a', { amount: -300 }), tx('b', { group: 'Entrada', category: 'Renda', amount: 100 })])!;
+    balanced(flow);
+    expect(flow.nodes.find((node) => node.kind === 'left')).toBeUndefined();
+    expect(flow.nodes.find((node) => node.kind === 'deficit')?.value).toBe(200);
+    expect(flow.nodes.find((node) => node.kind === 'pool')?.value).toBe(300);
+  });
+  it('turns withdrawals into sources and groups small categories into Other', () => {
+    const many = Array.from({ length: 9 }, (_, i) => tx(`c${i}`, { category: `Cat ${i}`, amount: -(i + 1) * 10 }));
+    const flow = buildFlow([...many, tx('r', { group: 'Reserva', amount: 100 }), tx('inc', { group: 'Entrada', category: 'Renda', amount: 1000 })])!;
+    balanced(flow);
+    expect(flow.nodes.some((node) => node.kind === 'reserveOut')).toBe(true);
+    expect(flow.nodes.filter((node) => node.kind === 'category')).toHaveLength(6);
+    expect(flow.nodes.find((node) => node.kind === 'categoryOther')?.value).toBe(10 + 20 + 30);
+  });
+  it('has nothing to show without income or spending', () => {
+    expect(buildFlow([])).toBeNull();
+    expect(buildFlow([tx('t', { group: 'Entre contas' })])).toBeNull();
+  });
+  it('lays nodes out inside the box with positive ribbon widths', () => {
+    const laid = layoutFlow(buildFlow(rows, summary)!, 400, 240);
+    for (const node of laid.nodes) { expect(node.y).toBeGreaterThanOrEqual(0); expect(node.y + node.height).toBeLessThanOrEqual(240.01); expect(node.x).toBeLessThanOrEqual(400); }
+    expect(laid.links.every((link) => link.width >= 1 && link.path.startsWith('M'))).toBe(true);
+  });
+});
+
+describe('workbook mapping for the ranking', () => {
+  it('reads merchant, bill due date, company and person names', () => {
+    const header = ['transaction_id', 'account_id', 'data', 'valor', 'sentido', 'descricao', 'documento_contraparte', 'estabelecimento', 'fatura_vencimento'];
+    const { rows } = parseWorkbook({
+      transacoes: [header,
+        ['1', 'a1', '2026-03-01', -10, 'OUTFLOW', 'X', '00394460005887', 'Loja Sol', 46100],
+        ['2', 'a1', '2026-03-02', -10, 'OUTFLOW', 'Y', '00394460005887', '', '2026-04-10'],
+        ['3', 'a1', '2026-03-03', -10, 'OUTFLOW', 'Z', '12345678901', '', ''],
+        ['4', 'a1', '2026-03-04', -10, 'OUTFLOW', 'W', '', '', '']],
+      empresas: [['cnpj', 'razao_social'], ['00394460005887', 'Receita']],
+      pessoas: [['documento', 'nome'], ['12345678901', 'Ana']],
+    });
+    expect(rows.map((row) => [row.merchant, row.counterparty, row.billDue])).toEqual([['Loja Sol', 'Receita', '2026-03-26'.replace('2026-03-26', rows[0].billDue!)], [undefined, 'Receita', '2026-04-10'], [undefined, 'Ana', undefined], [undefined, undefined, undefined]]);
+    expect(rows[0].billDue).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});

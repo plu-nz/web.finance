@@ -1,0 +1,29 @@
+import { Show } from 'solid-js';
+import { Card } from '@plunz/storybook';
+import type { FinanceStore } from '../finance-store';
+import { formatPercent } from '../insights-format';
+import { BarList, type BarItem } from './BarList';
+import '../styles/insights.css';
+
+/** Spending per bank or card in the bank's own color, with the accounts inside a bank that has several. */
+export function BankBreakdown(props: { store: FinanceStore }) {
+  const s = () => props.store;
+  const items = (): BarItem[] => {
+    const rows = s().insights.banks();
+    const max = rows[0]?.amount || 1;
+    return rows.map((row) => ({
+      id: row.bank || '—',
+      label: <span class="bank-name" style={row.color ? { color: row.color } : undefined}>{row.bank || '—'}</span>,
+      amountText: `${s().number(row.amount)} · ${formatPercent(s().locale(), row.share)}`,
+      ratio: row.amount / max,
+      color: row.color,
+      sub: row.accounts.map((account) => ({ label: account.label || row.bank || '—', amountText: s().number(account.amount), ratio: account.amount / (row.amount || 1) })),
+    }));
+  };
+  return <Card class="insight-card">
+    <div class="section-title"><div><p class="eyebrow">{s().t('insightsEyebrow')}</p><h2>{s().t('spendingByBank')}</h2></div></div>
+    <Show when={items().length} fallback={<p class="empty-row">{s().t('noSpending')}</p>}>
+      <BarList label={s().t('spendingByBank')} items={items()} limit={6} moreLabel={s().t('showAll')} lessLabel={s().t('showLess')} />
+    </Show>
+  </Card>;
+}
