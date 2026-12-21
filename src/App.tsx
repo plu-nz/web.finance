@@ -1,7 +1,7 @@
 import { Match, Show, Switch } from 'solid-js';
-import { Button, Card } from '@plunz/storybook';
+import { BottomNav, Button, Card } from '@plunz/storybook';
 import { useLocale } from './locale';
-import { createFinanceStore, type FinanceStore } from './finance-store';
+import { createFinanceStore, type FinanceStore, type Tab } from './finance-store';
 import { TopBar } from './components/TopBar';
 import { SetupCard } from './components/SetupCard';
 import { SummaryGrid } from './components/SummaryGrid';
@@ -9,7 +9,6 @@ import { MonthlyChart } from './components/MonthlyChart';
 import { FilterBar, Filters } from './components/Filters';
 import { TransactionList } from './components/TransactionList';
 import { TransactionTable } from './components/TransactionTable';
-import { BottomNav } from './components/BottomNav';
 import { SettingsView } from './components/SettingsView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 
@@ -27,6 +26,11 @@ export default function App() {
   const store = createFinanceStore(useLocale());
   const t = store.t;
   const phoneTitle = () => store.tab() === 'overview' ? t('title') : store.tab() === 'transactions' ? t('activity') : t('settings');
+  const navItems = () => [
+    { value: 'overview', icon: 'products' as const, label: t('overview') },
+    { value: 'transactions', icon: 'move' as const, label: t('transactions') },
+    { value: 'settings', icon: 'settings' as const, label: t('settings') },
+  ];
   const notice = () => <Show when={store.notice()}>
     <div class={`notice notice-${store.noticeKind()}`} role={store.noticeKind() === 'error' ? 'alert' : 'status'}>
       <span>{store.notice()}</span>
@@ -75,7 +79,9 @@ export default function App() {
         <TransactionsCard store={store} />
       </main>
     </Show>
-    <Show when={store.narrow()}><BottomNav store={store} /></Show>
+    <Show when={store.narrow()}>
+      <BottomNav label={t('navigation')} value={store.tab()} items={navItems()} onSelect={(value) => { store.setTab(value as Tab); window.scrollTo(0, 0); }} />
+    </Show>
     <ConfirmDialog store={store} />
     <Show when={!store.narrow()}><footer class="site-footer">PLUNZ <span>·</span> {t('privacy')}</footer></Show>
   </div>;

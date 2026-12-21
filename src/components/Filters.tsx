@@ -1,8 +1,8 @@
 import { For, Show, createSignal } from 'solid-js';
-import { Button, SelectField, TextField } from '@plunz/storybook';
+import { Button, SelectField, Sheet, TextField } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import { activeFilterCount, type Filters as FilterState } from '../transactions';
-import { Sheet } from './Sheet';
+
 
 /** Desktop: every filter inline. */
 export function Filters(props: { store: FinanceStore }) {

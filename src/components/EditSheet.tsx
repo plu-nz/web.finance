@@ -1,8 +1,7 @@
 import { For, Show } from 'solid-js';
-import { Button } from '@plunz/storybook';
+import { Button, Sheet } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import { groups } from '../transactions';
-import { Sheet } from './Sheet';
 
 /** Edits one transaction's category and group. Drafts live in the store, so closing keeps them. */
 export function EditSheet(props: { store: FinanceStore; id: string; onClose: () => void }) {

@@ -9,8 +9,8 @@ Presentational Solid components for the Finance dashboard. Each takes the `store
 - [Filters.tsx](Filters.tsx) holds the desktop inline filters and the phone `FilterBar` (search, filter button, removable chips, filter sheet).
 - [TransactionList.tsx](TransactionList.tsx) is the phone list, grouped by day, and [TransactionTable.tsx](TransactionTable.tsx) the desktop table.
 - [LoadMore.tsx](LoadMore.tsx) reveals the next batch of 50 transactions.
-- [Sheet.tsx](Sheet.tsx) is a modal bottom sheet on the native dialog element that follows the on-screen keyboard; [EditSheet.tsx](EditSheet.tsx) uses it to edit a transaction's category and group.
-- [BottomNav.tsx](BottomNav.tsx) is the phone navigation between Overview, Transactions, and Settings; [SettingsView.tsx](SettingsView.tsx) is the Settings tab.
+- [EditSheet.tsx](EditSheet.tsx) uses the shared `Sheet` from `@plunz/storybook` (a modal bottom sheet that follows the on-screen keyboard; the owner sets `open`) to edit a transaction's category and group.
+- [SettingsView.tsx](SettingsView.tsx) is the Settings tab. The phone navigation between Overview, Transactions, and Settings is the shared `BottomNav` rendered in [App.tsx](../App.tsx).
 - [ConfirmDialog.tsx](ConfirmDialog.tsx) asks before the `ajustes` tab is created.
 
 Return to the [source overview](../README.md).
