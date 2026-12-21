@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show, onSettled } from 'solid-js';
 import { Button, Card, SelectField, TextField } from '@plunz/storybook';
 import { useLocale, type Locale } from './locale';
+import { clearSession, restoreSession, saveSession } from './session';
 import { SheetsError, createAdjustmentsSheet, readTransactions, saveAdjustment, type SheetSettings, type Transaction } from './sheets';
 
 interface TokenState { value: string; expiresAt: number }
@@ -41,7 +42,7 @@ export default function App() {
   const { locale, preference, t, changeLanguage } = useLocale();
   const [spreadsheet, setSpreadsheet] = createSignal<SpreadsheetSelection | null>(initialSpreadsheet());
   const [rememberSheet, setRememberSheet] = createSignal(true);
-  const [token, setToken] = createSignal<TokenState | null>(null);
+  const [token, setToken] = createSignal<TokenState | null>(restoreSession());
   const [transactions, setTransactions] = createSignal<Transaction[]>([]);
   const [query, setQuery] = createSignal('');
   const [monthFilter, setMonthFilter] = createSignal('');
@@ -103,8 +104,13 @@ export default function App() {
   function showNotice(text: string, kind: 'error' | 'success' | 'info' = 'info') {
     setNotice(text); setNoticeKind(kind);
   }
+  /** Single entry point for token changes so sessionStorage always matches the in-memory token. */
+  function storeToken(next: TokenState | null) {
+    setToken(next);
+    if (next) saveSession(next); else clearSession();
+  }
   function clearFinanceData() {
-    setToken(null); setTransactions([]); setDrafts({}); setLastUpdated('');
+    storeToken(null); setTransactions([]); setDrafts({}); setLastUpdated('');
   }
   function authExpired() {
     clearFinanceData(); showNotice(t('authExpired'), 'error');
@@ -141,7 +147,7 @@ export default function App() {
     if (!current) return null;
     if (current.expiresAt - Date.now() > 60_000) return current;
     if (silentFailedFor !== current.value) {
-      try { const next = await requestToken(''); setToken(next); return next; } catch { silentFailedFor = current.value; }
+      try { const next = await requestToken(''); storeToken(next); return next; } catch { silentFailedFor = current.value; }
     }
     return current.expiresAt > Date.now() + 5_000 ? current : null;
   }
@@ -155,7 +161,7 @@ export default function App() {
       if (!(error instanceof SheetsError) || error.code !== 'AUTH') throw error;
       let next: TokenState;
       try { next = await requestToken(''); } catch { throw error; }
-      setToken(next);
+      storeToken(next);
       return await run({ spreadsheetId, accessToken: next.value });
     }
   }
@@ -232,7 +238,7 @@ export default function App() {
     }
     if (token()) { void choose(); return; }
     requestToken(hasGrant() ? '' : 'consent').then((next) => {
-      setToken(next); silentFailedFor = '';
+      storeToken(next); silentFailedFor = '';
       if (spreadsheet()) void loadRows(next, spreadsheet()!.id);
       else openPicker(next);
     }, tokenFailure);
@@ -245,7 +251,7 @@ export default function App() {
   }
 
   function forgetSpreadsheet() {
-    setSpreadsheet(null); setTransactions([]); setDrafts({}); setLastUpdated('');
+    clearSession(); setSpreadsheet(null); setTransactions([]); setDrafts({}); setLastUpdated('');
     try { localStorage.removeItem(sheetStorageKey); } catch { /* Storage is optional. */ }
     showNotice(t('forgottenNotice'), 'info');
   }
@@ -281,6 +287,10 @@ export default function App() {
     finally { setSavingId(''); }
   }
 
+  onSettled(() => {
+    const restored = token(); const sheet = spreadsheet();
+    if (restored && sheet) void loadRows(restored, sheet.id);
+  });
   onSettled(() => {
     const timer = window.setInterval(() => {
       const current = token();
@@ -335,7 +345,7 @@ export default function App() {
           <Show when={spreadsheet()}>{(selected) => <p class="selected-sheet">{t('selectedSheet')}: <strong>{selected().name}</strong> <Button size="sm" variant="ghost" onClick={forgetSpreadsheet}>{t('forgetSheet')}</Button></p>}</Show>
           <form class="setup-form" onSubmit={(event) => { event.preventDefault(); connect(); }}>
             <label class="remember-row"><input type="checkbox" checked={rememberSheet()} onChange={(event) => setRememberSheet(event.currentTarget.checked)} /><span>{t('remember')}</span></label>
-            <Button type="submit" class="connect-submit">{token() ? t('selectSheet') : t('consent')}</Button>
+            <Button type="submit" class="connect-submit">{token() ? t('selectSheet') : hasGrant() ? t('continue') : t('consent')}</Button>
           </form>
           <p class="privacy-note"><span aria-hidden="true">◈</span>{t('privacy')}</p>
           <p class="setup-note">{t('setupNote')}</p>

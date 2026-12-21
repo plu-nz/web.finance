@@ -151,8 +151,35 @@ export async function readTransactions(settings: SheetSettings): Promise<Transac
   return parseTransactions(transactionRows, adjustmentRows);
 }
 
-/** Appends one adjustment row. Throws `MISSING_ADJUSTMENTS_SHEET` when the tab does not exist. */
+/** Writes the header row of `ajustes`. */
+async function writeAdjustmentHeaders(settings: SheetSettings): Promise<void> {
+  const url = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A1:E1`);
+  url.searchParams.set('valueInputOption', 'RAW');
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: { ...authorization(settings), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ values: [[...adjustmentHeaders]] }),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const code = await failure(response, 'WRITE');
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
+  }
+}
+
+/**
+ * Appends one adjustment row. Throws `MISSING_ADJUSTMENTS_SHEET` when the tab does not exist.
+ * An existing but empty tab gets its header row first, so the row is not read as the header.
+ */
 export async function saveAdjustment(settings: SheetSettings, transactionId: string, category: string, group: string): Promise<void> {
+  const probe = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A1:E1`);
+  const head = await fetch(probe, { headers: authorization(settings), cache: 'no-store' });
+  if (!head.ok) {
+    const code = await failure(head, 'WRITE');
+    throw new SheetsError(code === 'MISSING_SHEET' ? 'MISSING_ADJUSTMENTS_SHEET' : code);
+  }
+  const existing = await head.json() as { values?: unknown[][] };
+  if (!existing.values?.[0]?.length) await writeAdjustmentHeaders(settings);
   const url = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A:E`, ':append');
   url.searchParams.set('valueInputOption', 'RAW');
   url.searchParams.set('insertDataOption', 'INSERT_ROWS');
@@ -180,16 +207,5 @@ export async function createAdjustmentsSheet(settings: SheetSettings): Promise<v
     const code = await failure(create, 'WRITE');
     throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
   }
-  const url = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A1:E1`);
-  url.searchParams.set('valueInputOption', 'RAW');
-  const headers = await fetch(url, {
-    method: 'PUT',
-    headers: { ...authorization(settings), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ values: [[...adjustmentHeaders]] }),
-    cache: 'no-store',
-  });
-  if (!headers.ok) {
-    const code = await failure(headers, 'WRITE');
-    throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
-  }
+  await writeAdjustmentHeaders(settings);
 }

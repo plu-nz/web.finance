@@ -88,11 +88,17 @@ describe('readTransactions', () => {
 });
 
 describe('saveAdjustment', () => {
+  const existingHeader = [['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em']];
+  function sheetMock(headerValues?: unknown[][]) {
+    return vi.fn(async (_url: URL, init?: RequestInit) => init?.method ? json({}) : json(headerValues ? { values: headerValues } : {}));
+  }
+
   it('appends a RAW row without caching', async () => {
-    const fetchMock = vi.fn(async () => json({}));
+    const fetchMock = sheetMock(existingHeader);
     vi.stubGlobal('fetch', fetchMock);
     await saveAdjustment(settings, '=t1', '=SUM(A1)', 'Gasto');
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [url, init] = fetchMock.mock.calls[1] as unknown as [URL, RequestInit];
     expect(url.pathname).toContain(':append');
     expect(url.searchParams.get('valueInputOption')).toBe('RAW');
     expect(url.searchParams.get('insertDataOption')).toBe('INSERT_ROWS');
@@ -104,8 +110,20 @@ describe('saveAdjustment', () => {
     expect(new Date(createdAt).toISOString()).toBe(createdAt);
   });
 
+  it('writes the header row first when ajustes exists but is empty', async () => {
+    const fetchMock = sheetMock();
+    vi.stubGlobal('fetch', fetchMock);
+    await saveAdjustment(settings, 't1', 'Lazer', 'Gasto');
+    const calls = fetchMock.mock.calls as unknown as Array<[URL, RequestInit | undefined]>;
+    expect(calls.map(([, init]) => init?.method ?? 'GET')).toEqual(['GET', 'PUT', 'POST']);
+    expect(calls[1][0].pathname).toContain('A1%3AE1');
+    expect(calls[1][0].searchParams.get('valueInputOption')).toBe('RAW');
+    expect(JSON.parse(String(calls[1][1]?.body)).values[0]).toEqual(['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em']);
+    expect(calls[2][0].pathname).toContain(':append');
+  });
+
   it('signals a missing ajustes tab', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ error: { message: "Unable to parse range: 'ajustes'!A:E" } }, 400)));
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: { message: "Unable to parse range: 'ajustes'!A1:E1" } }, 400)));
     await expect(saveAdjustment(settings, 't1', 'Lazer', 'Gasto')).rejects.toMatchObject({ code: 'MISSING_ADJUSTMENTS_SHEET' });
   });
 });
