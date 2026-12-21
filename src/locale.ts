@@ -20,6 +20,10 @@ const translations = {
     continue: 'Continue',
     settings: 'Settings', dismiss: 'Dismiss', spreadsheet: 'Spreadsheet',
     filters: 'Filters', clearFilters: 'Clear filters', showResults: 'Show results', removeFilter: 'Remove filter', pending: 'Unsaved', editTransaction: 'Edit transaction', closeSheet: 'Close', loadMore: 'Load more', discard: 'Discard changes', summaryHint: 'Net balance for the selected period',
+    // Classification
+    toReview: 'To review', reviewBadge: 'Review', sourceTitle: 'Why this category', sourceAdjustment: 'Manual change', sourceRule: 'Rule', sourceCnae: 'Company activity (CNAE)', sourcePerson: 'Saved person', sourceFallback: 'No rule matched, needs review', sourceLegacy: 'From the spreadsheet',
+    suggestion: 'Suggested from your history', useSuggestion: 'Use', applyFuture: 'Also apply to future and similar transactions', matchDescription: 'Description equals', matchDocument: 'Counterparty document equals', ruleSaved: 'Saved, and a rule was added to regras.', ruleSaveError: 'The category was saved, but the rule could not be added to regras.', makeRule: 'Rule', makeRuleHint: 'Also create a rule in regras for this description',
+    select: 'Select', selectDone: 'Done', selectAll: 'Select all shown', selectRow: 'Select transaction', selectedCount: 'selected', classifySelected: 'Classify', batchTitle: 'Classify selected transactions', batchRule: 'Also create a rule for this description', batchSaved: 'transactions updated in ajustes.', exportCsv: 'Export CSV', csvBank: 'Bank', csvAccount: 'Account', csvSource: 'Source', csvMerchant: 'Merchant', matchMerchant: 'Merchant equals',
   },
   pt: {
     title: 'Suas finanças em foco', metaDescription: 'Uma visão privada das suas finanças, com dados da sua planilha Google.', brandLabel: 'Finance da PLUNZ', personalLabel: 'FINANÇAS PESSOAIS', skipContent: 'Pular para o conteúdo', navigation: 'Navegação principal', overview: 'Visão geral', transactions: 'Transações', connected: 'Google Sheets conectado', disconnected: 'Desconectado',
@@ -38,6 +42,10 @@ const translations = {
     continue: 'Continuar',
     settings: 'Configurações', dismiss: 'Fechar', spreadsheet: 'Planilha',
     filters: 'Filtros', clearFilters: 'Limpar filtros', showResults: 'Ver resultados', removeFilter: 'Remover filtro', pending: 'Não salvo', editTransaction: 'Editar transação', closeSheet: 'Fechar', loadMore: 'Carregar mais', discard: 'Descartar alterações', summaryHint: 'Saldo líquido no período selecionado',
+    // Classification
+    toReview: 'Para revisar', reviewBadge: 'Revisar', sourceTitle: 'Por que esta categoria', sourceAdjustment: 'Alteração manual', sourceRule: 'Regra', sourceCnae: 'Atividade da empresa (CNAE)', sourcePerson: 'Pessoa cadastrada', sourceFallback: 'Nenhuma regra atendeu, precisa de revisão', sourceLegacy: 'Da planilha',
+    suggestion: 'Sugestão do seu histórico', useSuggestion: 'Usar', applyFuture: 'Aplicar também a transações futuras e parecidas', matchDescription: 'Descrição igual a', matchDocument: 'Documento da contraparte igual a', ruleSaved: 'Salvo, e uma regra foi adicionada em regras.', ruleSaveError: 'A categoria foi salva, mas não foi possível adicionar a regra em regras.', makeRule: 'Regra', makeRuleHint: 'Criar também uma regra em regras para esta descrição',
+    select: 'Selecionar', selectDone: 'Concluir', selectAll: 'Selecionar todas as exibidas', selectRow: 'Selecionar transação', selectedCount: 'selecionadas', classifySelected: 'Classificar', batchTitle: 'Classificar transações selecionadas', batchRule: 'Criar também uma regra para esta descrição', batchSaved: 'transações atualizadas em ajustes.', exportCsv: 'Exportar CSV', csvBank: 'Banco', csvAccount: 'Conta', csvSource: 'Origem', csvMerchant: 'Estabelecimento', matchMerchant: 'Estabelecimento igual a',
   },
   es: {
     title: 'Tus finanzas, en foco', metaDescription: 'Una vista privada de tus finanzas, con datos de tu hoja de Google.', brandLabel: 'Finance de PLUNZ', personalLabel: 'FINANZAS PERSONALES', skipContent: 'Ir al contenido', navigation: 'Navegación principal', overview: 'Resumen', transactions: 'Transacciones', connected: 'Google Sheets conectado', disconnected: 'Desconectado',
@@ -56,6 +64,10 @@ const translations = {
     continue: 'Continuar',
     settings: 'Configuración', dismiss: 'Cerrar', spreadsheet: 'Hoja',
     filters: 'Filtros', clearFilters: 'Borrar filtros', showResults: 'Ver resultados', removeFilter: 'Quitar filtro', pending: 'Sin guardar', editTransaction: 'Editar transacción', closeSheet: 'Cerrar', loadMore: 'Cargar más', discard: 'Descartar cambios', summaryHint: 'Saldo neto del período seleccionado',
+    // Classification
+    toReview: 'Por revisar', reviewBadge: 'Revisar', sourceTitle: 'Por qué esta categoría', sourceAdjustment: 'Cambio manual', sourceRule: 'Regla', sourceCnae: 'Actividad de la empresa (CNAE)', sourcePerson: 'Persona guardada', sourceFallback: 'Ninguna regla coincidió, requiere revisión', sourceLegacy: 'De la hoja de cálculo',
+    suggestion: 'Sugerencia de tu historial', useSuggestion: 'Usar', applyFuture: 'Aplicar también a transacciones futuras y similares', matchDescription: 'Descripción igual a', matchDocument: 'Documento de la contraparte igual a', ruleSaved: 'Guardado, y se añadió una regla en regras.', ruleSaveError: 'La categoría se guardó, pero no se pudo añadir la regla en regras.', makeRule: 'Regla', makeRuleHint: 'Crear también una regla en regras para esta descripción',
+    select: 'Seleccionar', selectDone: 'Listo', selectAll: 'Seleccionar todas las mostradas', selectRow: 'Seleccionar transacción', selectedCount: 'seleccionadas', classifySelected: 'Clasificar', batchTitle: 'Clasificar transacciones seleccionadas', batchRule: 'Crear también una regla para esta descripción', batchSaved: 'transacciones actualizadas en ajustes.', exportCsv: 'Exportar CSV', csvBank: 'Banco', csvAccount: 'Cuenta', csvSource: 'Origen', csvMerchant: 'Establecimiento', matchMerchant: 'Establecimiento igual a',
   },
 } as const;
 

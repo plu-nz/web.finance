@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('parseTransactions', () => {
   it('maps header names to transaction fields', () => {
     const [item] = parseTransactions([header, row('t1', '2024-03-05', -42.5)], []);
-    expect(item).toEqual({
+    expect(item).toMatchObject({
       id: 't1', date: '2024-03-05', month: '2024-03', account: 'Banco A', description: 'Compra t1',
       type: 'Débito', group: 'Gasto', category: 'Mercado', amount: -42.5,
     });

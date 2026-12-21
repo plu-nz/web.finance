@@ -8,6 +8,8 @@
 - [format.ts](format.ts) formats numbers, dates and months for the active locale; [format.test.ts](format.test.ts) covers it.
 - [components/](components/README.md) holds the presentational components, including the phone sheets and tabs.
 - [sheets.ts](sheets.ts) detects the workbook layout, maps `transacoes` (or legacy `classificado`) to transactions and calls the Google Sheets REST API; [classify.ts](classify.ts) classifies transactions from `ajustes`, `regras`, `pessoas` and the fallback; [cells.ts](cells.ts) normalizes raw cell values; [colors.ts](colors.ts) validates bank colors and adjusts their contrast; [workbook.test.ts](workbook.test.ts) covers them.
+- [rules.ts](rules.ts) picks the priority and builds the `regras` row for a rule created from a correction; [review.ts](review.ts) finds rows to review and suggests from history; [export.ts](export.ts) builds the CSV export; [classification.test.ts](classification.test.ts) covers them with source attribution and the write requests.
+- [styles/classification.css](styles/classification.css) styles the review filter, selection mode, rule options and suggestions.
 - [session.ts](session.ts) keeps the short-lived access token in this tab's `sessionStorage`; [session.test.ts](session.test.ts) covers it.
 - [sheets.test.ts](sheets.test.ts) covers sheet parsing, error mapping, and request shapes with Vitest.
 - [locale.ts](locale.ts) contains localized product copy and system-language detection.
