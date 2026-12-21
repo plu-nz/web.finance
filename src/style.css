@@ -175,6 +175,8 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 @media (max-width: 649px) {
+  /* 100vh is the largest viewport on mobile browsers, so it made short pages scroll; only the setup state needs to fill the screen, and it sizes itself with dvh. */
+  .finance-app { min-height: 0; }
   .topbar-phone { min-height: calc(var(--header-height) + env(safe-area-inset-top)); flex-wrap: nowrap; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
   .topbar-phone .connection { width: var(--touch); height: var(--touch); flex: none; justify-content: center; }
   .topbar-phone .connection i { width: 10px; height: 10px; }
