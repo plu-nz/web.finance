@@ -1,5 +1,5 @@
 import { plain } from './cells';
-import { isSpending, type SummaryMap } from './transactions';
+import { isSpending, spendingOf, type SummaryMap } from './transactions';
 import type { Transaction } from './sheets';
 import { addMonths } from './recurring';
 
@@ -35,7 +35,7 @@ export function cardLabel(row: Transaction): string {
 export function projectInstallments(rows: Transaction[], today: Date, summary?: SummaryMap): InstallmentReport {
   const groups = new Map<string, Transaction[]>();
   for (const row of rows) {
-    if (!row.installment || !row.date || !isSpending(row, summary)) continue;
+    if (!row.installment || !row.date || row.refund || !isSpending(row, summary)) continue;
     const key = [stem(row.description), row.installment.total, row.accountId || row.account, row.cardFinal ?? ''].join('|');
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
@@ -54,7 +54,7 @@ export function projectInstallments(rows: Transaction[], today: Date, summary?: 
   // Open card bills: every card purchase whose bill is due today or later, an installment's current parcela included.
   // That parcela is counted here once; the projection below starts at the next one.
   for (const row of rows) {
-    if (row.billDue && row.billDue >= todayIso && isSpending(row, summary)) bucket(row.billDue.slice(0, 7), cardLabel(row), Math.abs(row.amount), row.billDue);
+    if (row.billDue && row.billDue >= todayIso && isSpending(row, summary)) bucket(row.billDue.slice(0, 7), cardLabel(row), spendingOf(row, summary), row.billDue);
   }
   for (const members of groups.values()) {
     // Split into chains of consecutive installment numbers, so two identical purchases are not merged.

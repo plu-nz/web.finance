@@ -1,5 +1,6 @@
 import { cellText, keyOf, normalizeNumeric, plain } from './cells';
 import type { Tabs } from './classify';
+import { natureCells, natureHeader, type SpendingNature } from './nature';
 import type { Transaction } from './sheets';
 
 /** What a rule created from a correction matches on: the description or the counterparty document. */
@@ -42,12 +43,17 @@ export function nextRulePriority(regras: unknown[][] | undefined): number {
   return candidate < fallback ? candidate : (highest + fallback) / 2;
 }
 
-/** The `regras` row, in A:I order. Documents are written as plain digits so the engine's normalization matches. */
-export function buildRuleRow(priority: number, choice: RuleChoice, category: string, group: string, today: string): string[] {
+/** The `regras` row, in A:I order, plus `natureza` at `natureAt` when a nature is given. Documents are written as plain digits so the engine's normalization matches. */
+export function buildRuleRow(priority: number, choice: RuleChoice, category: string, group: string, today: string, nature?: SpendingNature, natureAt = -1): string[] {
   // Documents keep their leading zeros (CPF 11 digits, CNPJ 14); the engine ignores them when comparing.
   const digits = choice.value.replace(/\D/g, '');
   const value = choice.field === 'documento_contraparte' && normalizeNumeric(choice.value) !== null ? digits : choice.value.trim();
-  return [String(priority), choice.field, 'igual', value, category, group, 'Finance', 'sim', `criada pelo Finance em ${today}`];
+  const row = [String(priority), choice.field, 'igual', value, category, group, 'Finance', 'sim', `criada pelo Finance em ${today}`];
+  if (nature && natureAt >= row.length) {
+    while (row.length < natureAt) row.push('');
+    row.push(natureCells[nature]);
+  }
+  return row;
 }
 
 /** Local date as YYYY-MM-DD. */
@@ -75,6 +81,14 @@ export function sharedRuleChoice(rows: Transaction[]): RuleChoice | null {
 /** Adds a row to a copy of `regras`, so the whole workbook can be classified again without reading it. */
 export function withRule(tabs: Tabs, row: string[]): Tabs {
   return { ...tabs, regras: [...(tabs.regras ?? []), row] };
+}
+/** A copy of the tabs whose `ajustes` or `regras` header has `natureza` at `index`, as the sheet now does. */
+export function withNatureHeader(tabs: Tabs, name: 'ajustes' | 'regras', index: number): Tabs {
+  const rows = tabs[name]?.length ? tabs[name]! : [name === 'ajustes' ? ['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em'] : []];
+  const header = [...rows[0]];
+  while (header.length < index) header.push('');
+  header[index] = natureHeader;
+  return { ...tabs, [name]: [header, ...rows.slice(1)] };
 }
 /** Adds adjustment rows to a copy of `ajustes`, creating its header when the tab did not exist. */
 export function withAdjustments(tabs: Tabs, rows: string[][]): Tabs {

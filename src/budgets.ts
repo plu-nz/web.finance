@@ -1,5 +1,5 @@
 import { cellText, table } from './cells';
-import { isSpending, type SummaryMap } from './transactions';
+import { isSpending, spendingOf, type SummaryMap } from './transactions';
 import type { Transaction } from './sheets';
 
 /** Monthly limits by lowercase category name; the category keeps the spelling of its newest row. */
@@ -67,7 +67,7 @@ export function budgetReport(rows: Transaction[], budgets: Budgets, today: Date,
   for (const row of rows) {
     if (row.month !== month || !isSpending(row, summary)) continue;
     const key = row.category.trim().toLowerCase();
-    spent.set(key, (spent.get(key) ?? 0) + Math.abs(row.amount));
+    spent.set(key, (spent.get(key) ?? 0) + spendingOf(row, summary));
   }
   const lines = [...budgets.entries()].map(([key, budget]) => line(budget.category, budget.limit, spent.get(key) ?? 0, day, days))
     .sort((a, b) => b.share - a.share || a.category.localeCompare(b.category));

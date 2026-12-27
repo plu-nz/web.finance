@@ -1,4 +1,6 @@
 import { defaultPreset, inRange, presetRange, type Preset } from './period';
+import type { Draft } from './edits';
+import type { Nature } from './nature';
 import type { Transaction } from './sheets';
 
 export type GroupKey = 'groupExpense' | 'groupCard' | 'groupIncome' | 'groupTransfer' | 'groupInvestment' | 'groupReserve';
@@ -9,11 +11,11 @@ export const groups: Array<{ value: string; label: GroupKey }> = [
   { value: 'Investimento', label: 'groupInvestment' }, { value: 'Reserva', label: 'groupReserve' },
 ];
 
-export interface Draft { category: string; group: string }
+export type { Draft };
 /** `accounts` is the selected banks; empty means all banks. `preset` is '' while the From/To dates are a custom range. An empty `from` or `to` leaves that side open. */
-export interface Filters { query: string; category: string; accounts: string[]; preset: Preset | ''; from: string; to: string }
+export interface Filters { query: string; category: string; accounts: string[]; preset: Preset | ''; from: string; to: string; nature: Nature | '' }
 /** No restriction at all; the app starts from `defaultFilters` instead. */
-export const emptyFilters: Filters = { query: '', category: '', accounts: [], preset: 'all', from: '', to: '' };
+export const emptyFilters: Filters = { query: '', category: '', accounts: [], preset: 'all', from: '', to: '', nature: '' };
 export function defaultFilters(today: Date): Filters { return { ...emptyFilters, preset: defaultPreset, ...presetRange(defaultPreset, today) }; }
 const customRange = (filters: Filters) => filters.preset === '' && (filters.from !== '' || filters.to !== '');
 
@@ -26,22 +28,33 @@ const listed = (row: Transaction, summary?: SummaryMap) => summary?.get(row.cate
 export const isIncome = (row: Transaction, summary?: SummaryMap) => row.group === 'Entrada' && listed(row, summary);
 export const isSpending = (row: Transaction, summary?: SummaryMap) => (row.group === 'Gasto' || row.group === 'Compra no cartão') && listed(row, summary);
 
-export function filterTransactions(rows: Transaction[], filters: Filters, locale: string): Transaction[] {
+/** What a row adds to spending: negative for a card refund, zero for anything that is not spending. */
+export function spendingOf(row: Transaction, summary?: SummaryMap): number {
+  if (!isSpending(row, summary)) return 0;
+  return row.refund ? -Math.abs(row.amount) : Math.abs(row.amount);
+}
+/** Income is derived; only spending is fixed, variable or undefined; other rows have no nature. */
+export function natureOf(row: Transaction, summary?: SummaryMap): Nature | null {
+  if (isIncome(row, summary)) return 'income';
+  return isSpending(row, summary) ? row.nature ?? 'undefined' : null;
+}
+export function filterTransactions(rows: Transaction[], filters: Filters, locale: string, summary?: SummaryMap): Transaction[] {
   const term = filters.query.trim().toLocaleLowerCase(locale);
   return rows.filter((row) => inRange(row.date, filters.from, filters.to)
     && (!filters.category || row.category === filters.category)
+    && (!filters.nature || natureOf(row, summary) === filters.nature)
     && (filters.accounts.length === 0 || filters.accounts.includes(row.account))
     && (!term || `${row.description} ${row.account}`.toLocaleLowerCase(locale).includes(term)));
 }
 
 /** Filters behind the filter sheet that narrow the list: category, bank and a custom range (presets show in the pill row). */
 export function activeFilterCount(filters: Filters): number {
-  return (filters.category ? 1 : 0) + (filters.accounts.length ? 1 : 0) + (customRange(filters) ? 1 : 0);
+  return (filters.category ? 1 : 0) + (filters.nature ? 1 : 0) + (filters.accounts.length ? 1 : 0) + (customRange(filters) ? 1 : 0);
 }
 
 export function summarize(rows: Transaction[], summary?: SummaryMap): { incoming: number; outgoing: number; balance: number } {
   const incoming = rows.filter((row) => isIncome(row, summary)).reduce((sum, row) => sum + Math.abs(row.amount), 0);
-  const outgoing = rows.filter((row) => isSpending(row, summary)).reduce((sum, row) => sum + Math.abs(row.amount), 0);
+  const outgoing = rows.reduce((sum, row) => sum + spendingOf(row, summary), 0);
   return { incoming, outgoing, balance: incoming - outgoing };
 }
 
@@ -57,13 +70,13 @@ export function monthlySeries(rows: Transaction[], limit = 8, summary?: SummaryM
     if (!row.month) continue;
     const item = data.get(row.month) || { income: 0, expense: 0, invested: 0 };
     if (isIncome(row, summary)) item.income += Math.abs(row.amount);
-    else if (isSpending(row, summary)) item.expense += Math.abs(row.amount);
+    else if (isSpending(row, summary)) item.expense += spendingOf(row, summary);
     else if (row.group === 'Investimento') item.invested -= row.amount;
     data.set(row.month, item);
   }
   const entries = [...data.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-limit)
     .map(([month, item]) => ({ month, ...item, invested: Math.max(0, item.invested) }));
-  const maximum = Math.max(1, ...entries.flatMap((item) => [item.income, item.expense + item.invested]));
+  const maximum = Math.max(1, ...entries.flatMap((item) => [item.income, Math.max(0, item.expense) + item.invested]));
   return entries.map((item) => ({ ...item, max: maximum }));
 }
 export function distinct(rows: Transaction[], key: 'account' | 'category' | 'month'): string[] {

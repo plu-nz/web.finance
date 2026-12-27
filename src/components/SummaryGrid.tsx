@@ -17,7 +17,7 @@ export function SummaryGrid(props: { store: FinanceStore }) {
     const t = totals();
     const list: Array<{ id: string; label: string; field: Field; mark: string; tone: string; worse?: 'up' | 'down'; text: string }> = [
       { id: 'income', label: s().t('entries'), field: 'incoming', mark: '↗', tone: 'positive', worse: 'down', text: `+\u00a0${s().number(t.incoming)}` },
-      { id: 'expense', label: s().t('expenses'), field: 'outgoing', mark: '↘', tone: 'negative', worse: 'up', text: `−\u00a0${s().number(t.outgoing)}` },
+      { id: 'expense', label: s().t('expenses'), field: 'outgoing', mark: '↘', tone: 'negative', worse: 'up', text: t.outgoing < 0 ? signed(-t.outgoing, s().number) : `−\u00a0${s().number(t.outgoing)}` },
     ];
     if (t.reserveCount) list.push({ id: 'reserve', label: s().t('groupReserve'), field: 'reserve', mark: '▣', tone: 'saved', text: signed(t.reserve, s().number) });
     if (t.investedCount) list.push({ id: 'invested', label: s().t('investedPeriod'), field: 'invested', mark: '△', tone: 'saved', text: signed(t.invested, s().number) });
@@ -53,12 +53,6 @@ export function SummaryGrid(props: { store: FinanceStore }) {
           <small>{s().t('netHint')}</small>
         </Card>
       </Show>
-      <Card class="kpi-card">
-        <Show when={!s().narrow()}><span class="summary-mark count-mark" aria-hidden="true">#</span></Show>
-        <p>{s().t('count')}</p>
-        <strong>{s().count(s().filtered().length)}</strong>
-        <Show when={!s().narrow()}><small>{s().periodText()}</small></Show>
-      </Card>
     </div>
   </section>;
 }

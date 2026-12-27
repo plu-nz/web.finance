@@ -1,9 +1,5 @@
 import type { Delta } from './insights';
 
-/** Replaces `{name}` placeholders in localized text. Unknown placeholders stay as they are. */
-export function fill(text: string, values: Record<string, string>): string {
-  return text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
-}
 export function formatPercent(locale: string, value: number, digits = 1): string {
   return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: digits }).format(value);
 }

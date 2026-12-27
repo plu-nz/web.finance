@@ -1,4 +1,5 @@
 import { cellText, isNo, isYes, keyOf, normalizeNumeric, plain, sameValue, table } from './cells';
+import { defaultNature, natureColumn, parseNature, type SpendingNature } from './nature';
 
 /** Group and category lists from the `categorias` tab, used for suggestions and totals. */
 export interface Catalog {
@@ -8,17 +9,28 @@ export interface Catalog {
   groups: string[];
   /** Lowercase category name to `conta_no_resumo`. */
   summary: ReadonlyMap<string, boolean>;
+  /** Lowercase category name to `grupo`. */
+  groupOf: ReadonlyMap<string, string>;
 }
-export const emptyCatalog: Catalog = { categories: [], groups: [], summary: new Map() };
+export const emptyCatalog: Catalog = { categories: [], groups: [], summary: new Map(), groupOf: new Map() };
 
 interface CategoryInfo { name: string; group: string }
-interface Rule { priority: number; test: (tx: Tx) => boolean; category: string; group: string; detail: string }
-interface Fallback { category: string; group: string; detail: string }
+interface Rule { priority: number; test: (tx: Tx) => boolean; category: string; group: string; detail: string; nature?: SpendingNature }
+interface Fallback { category: string; group: string; detail: string; nature?: SpendingNature }
 /** Where a classification came from. `detail` is workbook data (not localized): a rule summary, CNAE, person name or adjustment note. */
-export type SourceKind = 'adjustment' | 'rule' | 'cnae' | 'person' | 'fallback' | 'legacy';
+export type SourceKind = 'adjustment' | 'rule' | 'cnae' | 'person' | 'fallback' | 'legacy' | 'billPayment' | 'billUncovered' | 'cardCredit' | 'refund';
 export interface ClassSource { kind: SourceKind; detail: string }
-export interface Classification { category: string; group: string; source: ClassSource }
-interface Adjustment { category: string; group: string; reason: string; date: string }
+export interface Classification {
+  category: string;
+  group: string;
+  source: ClassSource;
+  /** `natureza` of the matching `regras` row, while the category still comes from that rule. */
+  ruleNature?: SpendingNature;
+  /** Raw cells of the newest `ajustes` row. */
+  adjustment?: AdjustmentValues;
+}
+export interface AdjustmentValues { category: string; group: string; nature?: SpendingNature }
+interface Adjustment extends AdjustmentValues { reason: string; date: string }
 /** A `transacoes` row keyed by lowercase header name. */
 export type Tx = Record<string, unknown>;
 
@@ -28,6 +40,10 @@ export interface Classifier {
   classify(tx: Tx): { category: string; group: string };
   /** Like `classify`, plus why the category was chosen. */
   classifyWithSource(tx: Tx): Classification;
+  /** What the rules say, ignoring `ajustes`. */
+  automatic(tx: Tx): Classification;
+  /** The category's own nature: `categorias.natureza`, or the built-in default when that column does not exist. */
+  categoryNature(category: string): SpendingNature | undefined;
   /** Priority of the `(qualquer)` fallback row, or null when `regras` has none. */
   fallbackPriority: number | null;
 }
@@ -48,7 +64,10 @@ export function isInflow(tx: Tx): boolean {
   return Number(tx.valor) > 0;
 }
 
-function parseCategories(rows: unknown[][]): { list: CategoryInfo[]; catalog: Catalog } {
+function parseCategories(rows: unknown[][]): { list: CategoryInfo[]; catalog: Catalog; categoryNature: Classifier['categoryNature'] } {
+  // With the header, the sheet is authoritative and a blank cell is undefined.
+  const hasNature = natureColumn(rows[0]) >= 0;
+  const natures = new Map(table(rows, true).map((row) => [plain(row.categoria), parseNature(row.natureza)]));
   const entries = table(rows, true).map((row, index) => ({
     name: cellText(row.categoria), group: cellText(row.grupo), counts: !isNo(row.conta_no_resumo),
     order: Number.isFinite(Number(row.ordem)) && cellText(row.ordem) !== '' ? Number(row.ordem) : Number.MAX_SAFE_INTEGER, index,
@@ -59,7 +78,9 @@ function parseCategories(rows: unknown[][]): { list: CategoryInfo[]; catalog: Ca
       categories: entries.map((entry) => entry.name),
       groups: [...new Set(entries.map((entry) => entry.group).filter(Boolean))],
       summary: new Map(entries.map((entry) => [entry.name.toLowerCase(), entry.counts])),
+      groupOf: new Map(entries.filter((entry) => entry.group).map((entry) => [entry.name.toLowerCase(), entry.group])),
     },
+    categoryNature: (category) => hasNature ? natures.get(plain(category)) : defaultNature(category),
   };
 }
 
@@ -92,18 +113,20 @@ function parseRules(rows: unknown[][]): Parsed {
   const at = (name: string) => headers.indexOf(name);
   const [iPriority, iField, iOperator, iValue, iCategory, iGroup, iActive] =
     ['prioridade', 'campo', 'operador', 'valor', 'categoria', 'grupo', 'ativa'].map(at);
+  const iNature = natureColumn(rows[0]);
   const rules: Parsed['rules'] = [];
   let fallback: { priority: number; value: Fallback } | null = null;
   for (const row of rows.slice(1)) {
     const field = plain(row[iField]);
     if (!field) continue;
     const priority = cellText(row[iPriority]) !== '' && Number.isFinite(Number(row[iPriority])) ? Number(row[iPriority]) : Number.MAX_SAFE_INTEGER;
+    const nature = iNature >= 0 ? parseNature(row[iNature]) : undefined;
     if (field === '(qualquer)' || field === 'cnae') {
-      const rest = row.slice(iField + 1).filter((cell) => cellText(cell) !== '');
+      const rest = row.filter((cell, index) => index > iField && index !== iNature && cellText(cell) !== '');
       if (rest.some(isNo)) continue;
-      if (field === 'cnae') { rules.push({ priority, special: 'cnae', test: () => true, category: '', group: '', detail: '' }); continue; }
+      if (field === 'cnae') { rules.push({ priority, special: 'cnae', test: () => true, category: '', group: '', detail: '', nature }); continue; }
       const category = cellText(row[iCategory]), group = cellText(row[iGroup]);
-      const value = { ...(category ? { category, group } : { category: cellText(rest[0]), group: cellText(rest[1]) }), detail: `#${priority}` };
+      const value = { ...(category ? { category, group } : { category: cellText(rest[0]), group: cellText(rest[1]) }), detail: `#${priority}`, nature };
       if (value.category && (!fallback || priority < fallback.priority)) fallback = { priority, value };
       continue;
     }
@@ -111,7 +134,7 @@ function parseRules(rows: unknown[][]): Parsed {
     const check = operatorTest(cellText(row[iOperator]), row[iValue]);
     if (!check) continue;
     const detail = `#${priority} ${cellText(row[iField])} ${cellText(row[iOperator])} ${cellText(row[iValue])}`;
-    rules.push({ priority, test: (tx) => check(tx[field]), category: cellText(row[iCategory]), group: cellText(row[iGroup]), detail });
+    rules.push({ priority, test: (tx) => check(tx[field]), category: cellText(row[iCategory]), group: cellText(row[iGroup]), detail, nature });
   }
   rules.sort((a, b) => a.priority - b.priority);
   const chosen = fallback as { priority: number; value: Fallback } | null;
@@ -120,7 +143,7 @@ function parseRules(rows: unknown[][]): Parsed {
 
 /** Builds the classification engine from the workbook tabs (all optional, keyed by lowercase tab name). */
 export function buildClassifier(tabs: Tabs): Classifier {
-  const { list, catalog } = parseCategories(tabs.categorias ?? []);
+  const { list, catalog, categoryNature } = parseCategories(tabs.categorias ?? []);
   const groupOf = new Map(list.map((item) => [item.name.toLowerCase(), item.group]));
   const { rules, fallback, fallbackPriority } = parseRules(tabs.regras ?? []);
 
@@ -128,7 +151,7 @@ export function buildClassifier(tabs: Tabs): Classifier {
   // Rows are only appended, so the last row for a transaction is the newest.
   for (const row of table(tabs.ajustes ?? [], true)) {
     const id = cellText(row.transaction_id);
-    if (id) adjustments.set(id, { category: cellText(row.categoria), group: cellText(row.grupo), reason: cellText(row.motivo), date: adjustmentDate(row.criado_em) });
+    if (id) adjustments.set(id, { category: cellText(row.categoria), group: cellText(row.grupo), nature: parseNature(row.natureza), reason: cellText(row.motivo), date: adjustmentDate(row.criado_em) });
   }
   const people = new Map<string, { category: string; name: string }>();
   for (const row of table(tabs.pessoas ?? [], true)) {
@@ -163,7 +186,7 @@ export function buildClassifier(tabs: Tabs): Classifier {
   }
 
   return {
-    catalog, adjustments, fallbackPriority,
+    catalog, adjustments, fallbackPriority, categoryNature, automatic,
     classify(tx) { const { category, group } = classifyWithSource(tx); return { category, group }; },
     classifyWithSource,
   };
@@ -171,21 +194,25 @@ export function buildClassifier(tabs: Tabs): Classifier {
     const base = automatic(tx);
     const change = adjustments.get(cellText(tx.transaction_id));
     if (!change) return base;
+    const adjustment: AdjustmentValues = { category: change.category, group: change.group, ...(change.nature ? { nature: change.nature } : {}) };
+    // A row with blank category and group only carries a nature: category, source and review stay as they were.
+    if (!change.category && !change.group) return { ...base, adjustment };
     const category = change.category || base.category;
     const group = change.group || (change.category ? groupOf.get(change.category.toLowerCase()) : '') || base.group;
-    return { category, group, source: { kind: 'adjustment', detail: [change.date, change.reason].filter(Boolean).join(' · ') } };
+    const ruleNature = category === base.category ? base.ruleNature : undefined;
+    return { category, group, adjustment, ...(ruleNature ? { ruleNature } : {}), source: { kind: 'adjustment', detail: [change.date, change.reason].filter(Boolean).join(' · ') } };
   }
   function automatic(tx: Tx): Classification {
-    const done = (resolved: { category: string; group: string }, source: ClassSource) => ({ ...resolved, source });
+    const done = (resolved: { category: string; group: string }, source: ClassSource, ruleNature?: SpendingNature) => ({ ...resolved, source, ...(ruleNature ? { ruleNature } : {}) });
     for (const rule of rules) {
       if (rule.special === 'cnae') {
         const hit = cnaeMatch(tx);
-        if (hit) return done(resolve(hit.category, hit.group, tx), { kind: 'cnae', detail: [hit.code, hit.description].filter(Boolean).join(' · ') });
-      } else if (rule.test(tx)) return done(resolve(rule.category, rule.group, tx), { kind: 'rule', detail: rule.detail });
+        if (hit) return done(resolve(hit.category, hit.group, tx), { kind: 'cnae', detail: [hit.code, hit.description].filter(Boolean).join(' · ') }, rule.nature);
+      } else if (rule.test(tx)) return done(resolve(rule.category, rule.group, tx), { kind: 'rule', detail: rule.detail }, rule.nature);
     }
     const person = people.get(keyOf(tx.documento_contraparte));
     if (person && cellText(tx.documento_contraparte)) return done(resolve(person.category, '', tx), { kind: 'person', detail: person.name });
-    if (fallback) return done(resolve(fallback.category, fallback.group, tx), { kind: 'fallback', detail: fallback.detail });
+    if (fallback) return done(resolve(fallback.category, fallback.group, tx), { kind: 'fallback', detail: fallback.detail }, fallback.nature);
     return done(resolve('', '', tx), { kind: 'fallback', detail: '' });
   }
 }

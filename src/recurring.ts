@@ -4,6 +4,8 @@ import type { Transaction } from './sheets';
 
 export interface Recurring {
   key: string;
+  /** Transactions of the series. */
+  ids: string[];
   /** Merchant of the newest occurrence, or its description when there is none. */
   name: string;
   /** Median amount of the occurrences. */
@@ -72,7 +74,7 @@ export function detectRecurring(rows: Transaction[], today: Date, summary?: Summ
   const groups = new Map<string, Transaction[]>();
   for (const row of rows) {
     // Installments are projected by installments.ts, not detected as subscriptions.
-    if (!row.date || row.installment || !isSpending(row, summary) || row.amount === 0) continue;
+    if (!row.date || row.installment || row.refund || !isSpending(row, summary) || row.amount === 0) continue;
     const name = normalizeName(row.description);
     if (!name) continue;
     const merchant = plain(row.merchant ?? '').trim();
@@ -106,7 +108,7 @@ export function detectRecurring(rows: Transaction[], today: Date, summary?: Summ
     const lastAmount = Math.abs(last.amount);
     const change = typical > 0 ? (lastAmount - typical) / typical : 0;
     items.push({
-      key, name: last.merchant || last.description, typical, lastDate: last.date, lastAmount, nextDate: addMonths(last.date, 1), months: series.length,
+      key, ids: series.map((row) => row.id), name: last.merchant || last.description, typical, lastDate: last.date, lastAmount, nextDate: addMonths(last.date, 1), months: series.length,
       priceChanged: Math.abs(change) > priceChangeShare, change, monthly: typical, yearly: typical * 12,
     });
   }

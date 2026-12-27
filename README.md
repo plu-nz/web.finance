@@ -12,16 +12,18 @@ Google classifies `drive.file` as a non-sensitive, per-file scope. While the OAu
 
 ## Features
 
-- Entry, expense, net-balance, and transaction-count summary.
+- Entry, expense and net-balance summary.
 - Monthly entry and expense chart.
-- Overview insights, all following the period, bank (one or several) and search filters: a text summary, income, expense, savings, investment and net cards with change against the previous period and the average of the three before it (shown when the history reaches back far enough), spending by category (tap one to open its transactions), spending by bank and account, a daily spending heatmap, the ten places that received the most money and a money-flow diagram. The category list ignores the category filter so every category stays visible. Charts have a table alternative.
-- A global period filter: presets for 7 days, 30 days (the default), this month, last month, 90 days, this year and all, plus custom From and To dates. Ranges are inclusive and use local calendar days. It applies to the totals, the transaction list and the counts; the monthly chart ignores it but respects the other filters. The period is kept in memory only. Search and category and bank filters sit beside it, and bank names are drawn in their institution color.
+- Overview insights, all following the period, bank (one or several), search and nature filters: income, expense, savings, investment and net cards with change against the previous period and the average of the three before it (shown when the history reaches back far enough); income and fixed, variable and undefined spending, with fixed spending as a share of income (a dash without income); spending by category (tap one to open its transactions); and spending by bank and account. The category list ignores the category filter so every category stays visible. A category that refunds leave at or below zero shows its signed value and no bar.
+- A global period filter: presets for 7 days, 30 days (the default), this month, last month, 90 days, this year and all, plus custom From and To dates. Ranges are inclusive and use local calendar days. It applies to the totals, the transaction list and the counts; the monthly chart ignores it but respects the other filters. The period is kept in memory only. Search, category, nature and bank filters sit beside it, and bank names are drawn in their institution color.
 - A global bank filter: all banks by default, or any selection of banks, from the phone header or the desktop period panel; it narrows the Overview and the Transactions list alike.
 - Classification: every category shows why it was chosen (adjustment, rule, CNAE, person or fallback). A "To review" filter and a count on the Transactions tab list fallback rows, with a suggestion from the history; an edit can also create a `regras` row (by description, merchant or document) so similar rows are reclassified at once, and several transactions can be classified in one write. The list exports to CSV.
+- Spending nature: every spending transaction is fixed, variable or undefined, and income is derived (see [Spending nature](#spending-nature)). It can be filtered, edited in the edit sheet, the desktop table and the batch sheet, and is a CSV column. Finance suggests "fixed" for undefined or variable spending that repeats monthly or is paid in installments, only as a suggestion and never after you chose a nature.
+- Categories are chosen from a dropdown, never typed: the `categorias` catalog in `ordem` (without the tab, the categories in use), keeping a current value it does not list. Choosing a category also sets its group, which stays editable.
 - Planning tab: monthly budgets per category (`orcamentos`) with progress and a month-end projection, recurring charges and subscriptions detected in the history (price changes flagged), and installments plus open card bills (by `fatura_vencimento`) projected into the coming months.
-- Category and group edits appended to `ajustes` (raw values, so text is never interpreted as a formula), with the newest change taking effect.
+- Category, group and nature edits appended to `ajustes` (raw values, so text is never interpreted as a formula), with the newest row taking effect.
 - Silent token renewal before expiry and after an HTTP 401, with a clear sign-in prompt only when that fails.
-- Below 650px the app is a four-tab phone layout (Overview, Transactions, Planning, Settings) with a compact header, a net balance hero, compact transaction rows grouped by day, a bottom sheet to edit a category and group, and a filter sheet with removable chips. Transactions load in batches of 50. Wider screens keep the single page with an editable table. Both have a text alternative for the monthly chart.
+- Below 650px the app is a four-tab phone layout (Overview, Transactions, Planning, Settings) with a compact header, a net balance hero, compact transaction rows grouped by day, a bottom sheet to edit a category, group and nature, and a filter sheet with removable chips. Transactions load in batches of 50. Wider screens keep the single page with an editable table. Both have a text alternative for the monthly chart.
 - English, Portuguese, and Spanish interface with the shared PLUNZ language preference.
 - Installable mobile-first PWA. Only static app assets are cached; spreadsheet responses are requested with `cache: no-store` and are not persisted.
 
@@ -33,23 +35,47 @@ Finance detects the layout from the tab titles. If `transacoes` and `contas` exi
 - `transacoes` (A:S): `transaction_id`, `account_id`, `data`, `valor` (signed), `sentido` (`INFLOW`/`OUTFLOW`), `descricao`, `categoria_belvo`, `subcategoria_belvo`, `operation_type`, `documento_contraparte`, `fatura_id`, `status`, `transacted_at`, `mcc`, `cartao_final`, `parcela`, `total_parcelas`, `estabelecimento` (merchant name), `fatura_vencimento` (card bill due date, `YYYY-MM-DD`). Documents (`documento_contraparte`, `pessoas.documento`, `empresas.cnpj`) must be text so leading zeros survive; they are compared by digits. Only `transaction_id`, `data` and `valor` are required; rows without a `transaction_id` are skipped.
 - `contas` (A:H): `account_id`, `connection_id`, `apelido`, ... The bank of a transaction is `instituicoes.nome` through `account_id`, then `connection_id`; without it the `apelido` is used. The `apelido` is also shown next to the bank when it differs.
 - `instituicoes` (A:F): `connection_id`, `nome`, `cor_clara`, `cor_escura`, `ativa`, `obs`. Bank names are drawn in `cor_escura` (only `#RGB`/`#RRGGBB` are accepted) and lightened until they reach a 4.5:1 contrast on the dark surfaces. A missing tab or color leaves the name uncolored.
-- `categorias` (A:E): `categoria`, `grupo`, `conta_no_resumo` (`sim`/`não`), `ordem`, `obs`. They feed the category suggestions and group choices, and income, expenses and net exclude categories marked `não`. Without the tab, or for categories it does not list, totals fall back to the groups (`Entrada` is income; `Gasto` and `Compra no cartão` are spending).
-- `regras` (A:I): `prioridade`, `campo`, `operador`, `valor`, `categoria`, `grupo`, `tipo`, `ativa`, `obs`; `pessoas` (A:E): `documento`, `nome`, `relacao`, `categoria_padrao`, `obs`; `empresas` (A:F): `cnpj`, `razao_social`, `cnae_principal`, ...; `cnae_categoria` (A:D): `prefixo_cnae`, `descricao`, `categoria`, `grupo`.
+- `categorias` (A:E, plus optional `natureza`): `categoria`, `grupo`, `conta_no_resumo` (`sim`/`não`), `ordem`, `obs`. They feed the category dropdowns and group choices, and income, expenses and net exclude categories marked `não`. Without the tab, or for categories it does not list, totals fall back to the groups (`Entrada` is income; `Gasto` and `Compra no cartão` are spending).
+- `regras` (A:I, plus optional `natureza`): `prioridade`, `campo`, `operador`, `valor`, `categoria`, `grupo`, `tipo`, `ativa`, `obs`; `pessoas` (A:E): `documento`, `nome`, `relacao`, `categoria_padrao`, `obs`; `empresas` (A:F): `cnpj`, `razao_social`, `cnae_principal`, ...; `cnae_categoria` (A:D): `prefixo_cnae`, `descricao`, `categoria`, `grupo`.
 - `orcamentos` (A:C, optional): `categoria`, `limite`, `criado_em`. Rows are only appended; the last row of a category wins and a blank limit removes it. Finance creates the tab, after confirmation, when the first budget is saved.
-- `ajustes` (A:E): as below.
+- `ajustes` (A:E, plus optional `natureza`): as below.
+- `contas.tipo` = `cartão` marks a card account (see [Card accounts](#card-accounts)).
 
 #### Classification order
 1. `ajustes`: the newest row for the transaction wins.
-2. `regras` (including the rules Finance appends from a correction, with `tipo` = `Finance`) with `ativa` = `sim`, by ascending `prioridade`; the first match wins. `campo` is a `transacoes` column and `operador` is `igual` (numbers and text compared normalized: no decimals, punctuation or leading zeros, case-insensitive), `regex` (case-insensitive; an invalid pattern skips the rule) or `começa com`. The `cnae` rule looks up `documento_contraparte` in `empresas.cnpj`, takes its `cnae_principal` and picks the longest matching `cnae_categoria.prefixo_cnae`. The `cnae` and `(qualquer)` rows are recognized by `campo` and read from the cells after it, so shifted cells are tolerated.
+2. `regras` (including the rules Finance appends from a correction, with `tipo` = `Finance`) with `ativa` = `sim`, by ascending `prioridade`; the first match wins. `campo` is a `transacoes` column and `operador` is `igual` (numbers and text compared normalized: no decimals, punctuation or leading zeros, case-insensitive), `regex` (case-insensitive; an invalid pattern skips the rule) or `começa com`. The `cnae` rule looks up `documento_contraparte` in `empresas.cnpj`, takes its `cnae_principal` and picks the longest matching `cnae_categoria.prefixo_cnae`. The `cnae` and `(qualquer)` rows are recognized by `campo` and read from the cells after it (the `natureza` column aside), so shifted cells are tolerated.
 3. `pessoas.categoria_padrao` by `documento_contraparte`.
 4. The `(qualquer)` fallback rule.
 
 A value written `A / B` in `categoria` or `grupo` means `A` for outflows and `B` for inflows. A rule without `grupo` takes it from `categorias`. When the result belongs to the `Reserva` group and the transaction is an inflow, the `Reserva` category whose name starts with `Retirado` is used instead.
 
+### Spending nature
+The optional `natureza` column is found by its header name, at the end of `categorias` (F), `ajustes` (F) and `regras` (J). Values are `fixo` or `variável` (case and accents ignored); blank or unknown means inherit. Income is derived from the income rule, and only spending has a nature: reserve, investment, transfers and categories with `conta_no_resumo` = `não` have none. For spending, the first hit wins:
+
+1. `natureza` on the newest `ajustes` row of the transaction.
+2. `natureza` on the matching `regras` row, while the category still comes from that rule.
+3. `natureza` of the category in `categorias`.
+4. Undefined, shown as such and never guessed.
+
+Only when `categorias` has no `natureza` header at all (or there is no `categorias` tab, as in the legacy layout), built-in defaults apply: `Casa e contas` is fixed; `Alimentação`, `Transporte`, `Saúde`, `Lazer`, `Compras`, `Outros gastos` and `Pix para pessoas` are variable; `Fatura de cartão` and everything else are undefined.
+
+The newest `ajustes` row wins as a whole, so a category edit carries the explicit nature over, and a nature-only edit carries the previous adjustment's category and group, or leaves them blank. A blank category and group keep the reported source and the "To review" flag. "Automatic" removes the explicit nature. Before the first nature is written to a tab without the header, Finance asks, then writes only that header cell after the last filled one. "Apply to future" also stores the nature in the new `regras` row; that row has the lowest precedence, so an earlier matching rule still wins.
+
+### Card accounts
+Workbook layout only. Card spending counts by purchase, so bill payments stay out of the totals. An `ajustes` row with a category or group always wins.
+
+- **Purchase** (outflow on a card): spending.
+- **Payment received** (card inflow with `PAGAMENTO_FATURA`, or `PAGAMENTO` described as a bill payment): never income or spending.
+- **Payment made** (outflow on another account with `PAGAMENTO_FATURA`, category `Fatura de cartão`, or a bill-payment description): out of the totals when its purchases are in the workbook, that is, it pairs with a received payment of the same amount within 5 days (one to one, any bank), or a card of the same `connection_id` has a purchase in the 62 days before it. Otherwise it stays spending as `Fatura de cartão` with an undefined nature. A category with `conta_no_resumo` = `não` is not counted either way.
+- **Refund** (any other card inflow that the rules left as the fallback, as income or in a spending group): negative spending on its own date. It copies category, group and nature from the latest purchase of the same amount on that card (same merchant first, each purchase once, installments never). Without one it is classified like an outflow, and flagged for review if only the fallback applies.
+- **Cashback and points**: neither income nor spending.
+
+Inflows on other accounts are never touched. Excluded rows are in `Entre contas`, and each row says why.
+
 ### Legacy layout
 The `classificado` sheet needs these header names in columns A:M: `Transaction ID`, `Data`, `Mês (AAAA-MM)`, `Banco/Conexão`, `Descrição`, `Tipo Original`, `Operation Type`, `Contraparte`, `Documento`, `Cartão/Fatura`, `Valor com Sinal`, `Grupo`, `Categoria`.
 
-The `ajustes` sheet needs `transaction_id`, `categoria`, `grupo`, `motivo`, and `criado_em` in columns A:E. If the tab is missing, reading treats it as empty. On the first save, Finance asks for confirmation, then creates the tab with those headers and appends the change.
+The `ajustes` sheet needs `transaction_id`, `categoria`, `grupo`, `motivo`, and `criado_em` in columns A:E, plus the optional `natureza`. If the tab is missing, reading treats it as empty. On the first save, Finance asks for confirmation, then creates the tab with those headers and `natureza` and appends the change.
 
 Only `Transaction ID`, `Data`, `Valor com Sinal`, `Grupo`, and `Categoria` are required; the app reports any of them that is missing instead of showing empty rows.
 

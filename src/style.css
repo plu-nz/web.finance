@@ -67,7 +67,6 @@ button, input, select { font: inherit; }
 .income-mark { background: #a6e3a11a; color: var(--green); }
 .expense-mark { background: #f38ba81a; color: var(--red); }
 .balance-mark { background: #89b4fa1a; color: var(--blue); }
-.count-mark { background: #fab3871a; color: var(--orange); }
 .positive { color: var(--green)!important; }
 .negative { color: var(--red)!important; }
 .chart-card,.transactions-card { margin-bottom: 13px; }
@@ -95,7 +94,7 @@ button, input, select { font: inherit; }
 .filters .plz-field__label { font-size: 10px; }
 .filters .plz-field__input { min-height: 40px; font-size: 11px; }
 .table-scroll { overflow: auto; margin: 0 -12px; padding: 0 12px; overscroll-behavior-inline: contain; }
-table { width: 100%; min-width: 780px; border-collapse: collapse; white-space: nowrap; }
+table { width: 100%; min-width: 900px; border-collapse: collapse; white-space: nowrap; }
 th { padding: 9px 7px; border-bottom: 1px solid var(--border); color: var(--quiet); font-size: 9px; font-weight: 650; letter-spacing: .65px; text-align: left; text-transform: uppercase; }
 td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); font-size: 10px; }
 .description-cell { min-width: 145px; }
@@ -106,6 +105,9 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .amount-cell { font-variant-numeric: tabular-nums; font-weight: 600; }
 .table-input { width: 112px; min-height: 37px; padding: 0 7px; border: 1px solid var(--border); border-radius: 0; background: var(--bg); color: var(--text); font-size: 10px; }
 .group-select { width: 120px; }
+.group-select.nature-select { width: 150px; }
+.category-select { display: block; width: 140px; }
+.nature-text { color: var(--muted); font-size: 11px; }
 .table-input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .empty-row,.more-row { padding: 24px 12px; color: var(--muted); text-align: center; white-space: normal; }
 .more-row { padding: 12px; color: var(--quiet); font-size: 10px; }
@@ -201,7 +203,7 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
   .setup-form { grid-template-columns: 1fr auto; align-items: center; }
   .remember-row { grid-column: 1; }
   .connect-submit { grid-column: 2; grid-row: 1; width: auto; min-width: 230px; }
-  .filters { grid-template-columns: 2fr 1fr; }
+  .filters { grid-template-columns: 2fr 1fr 1fr; }
   .filters .plz-field:first-child { grid-column: auto; }
   .table-scroll { margin-inline: 0; padding-inline: 0; }
   .site-footer { padding-inline: 24px; }

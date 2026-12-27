@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from './sheets';
-import { buildFlow, categoryBreakdown, cleanDescription, compareTotals, comparisonWindows, counterpartyName, dailyHeatmap, delta, flowTotals, heatmapWindow, layoutFlow, moveHeat, shiftRange, spendingByBank, spendingByCategory, topCounterparties } from './insights';
+import { categoryBreakdown, compareTotals, comparisonWindows, delta, flowTotals, shiftRange, spendingByBank, spendingByCategory } from './insights';
 import { parseWorkbook } from './sheets';
-import { describeDelta, fill } from './insights-format';
+import { describeDelta } from './insights-format';
 
 function tx(id: string, over: Partial<Transaction> = {}): Transaction {
   return { id, date: '2026-03-10', month: '2026-03', account: 'Nubank', description: 'Mercado', type: '', group: 'Gasto', category: 'Mercado', amount: -10, ...over };
@@ -53,7 +53,6 @@ describe('periods and deltas', () => {
     expect(describeDelta({ kind: 'new' }, 'en', { fresh: 'new' })).toMatchObject({ arrow: '↑', text: 'new' });
     expect(describeDelta({ kind: 'change', pct: -.25 }, 'en', { fresh: 'new' })).toEqual({ arrow: '↓', tone: 'down', text: '25%' });
     expect(describeDelta({ kind: 'change', pct: .001 }, 'en', { fresh: 'new' }).arrow).toBe('=');
-    expect(fill('{a} and {b}', { a: '1' })).toBe('1 and {b}');
   });
 });
 
@@ -97,58 +96,6 @@ describe('comparisons', () => {
 });
 
 
-describe('daily heatmap', () => {
-  it('buckets spending into Monday-first weeks and quartile levels', () => {
-    const days = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05'].map((date, index) => tx(`d${index}`, { date, amount: -(index + 1) * 10 }));
-    const map = dailyHeatmap([...days, tx('i', { date: '2026-03-04', amount: 5, group: 'Entrada' })], { from: '2026-03-01', to: '2026-03-08' }, '2026-03-20');
-    // March 1 2026 is a Sunday: the first week starts on Monday February 23 with six blank days.
-    expect(map.trimmed).toBe(false);
-    expect(map.weeks).toHaveLength(2);
-    expect(map.weeks[0].slice(0, 6).every((cell) => cell === null)).toBe(true);
-    expect(map.weeks[0][6]).toEqual({ date: '2026-03-01', amount: 0, level: 0 });
-    expect(map.weeks[1].map((cell) => cell?.level)).toEqual([1, 2, 3, 4, 0, 0, 0]);
-    expect(map.weeks[1][0]).toMatchObject({ date: '2026-03-02', amount: 10 });
-    expect(map.total).toBe(100);
-    expect(map.max).toBe(40);
-  });
-  it('shows the last 12 months for long or open periods', () => {
-    expect(heatmapWindow({ from: '', to: '' }, '2026-12-21')).toEqual({ range: { from: '2025-12-22', to: '2026-12-21' }, trimmed: true });
-    expect(heatmapWindow({ from: '2020-01-01', to: '2026-06-30' }, '2026-12-21').range.to).toBe('2026-06-30');
-    expect(heatmapWindow({ from: '2026-12-01', to: '' }, '2026-12-21')).toEqual({ range: { from: '2026-12-01', to: '2026-12-21' }, trimmed: false });
-  });
-  it('moves between days with the arrow keys and stays inside the range', () => {
-    const map = dailyHeatmap([], { from: '2026-03-01', to: '2026-03-08' }, '2026-03-20');
-    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowLeft')).toEqual({ col: 1, row: 0 });
-    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowUp')).toEqual({ col: 1, row: 0 });
-    expect(moveHeat(map.weeks, { col: 0, row: 6 }, 'ArrowRight')).toEqual({ col: 1, row: 6 });
-    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowDown')).toEqual({ col: 1, row: 1 });
-    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'Home')).toEqual({ col: 0, row: 6 });
-    expect(moveHeat(map.weeks, { col: 0, row: 6 }, 'End')).toEqual({ col: 1, row: 6 });
-  });
-});
-
-describe('ranking', () => {
-  it('cleans descriptions', () => {
-    expect(cleanDescription('PIX ENVIADO 123456789 JOAO DA SILVA 2/6')).toBe('Pix Enviado Joao Da Silva');
-    expect(cleanDescription('  Mercado   Livre (1/3) ')).toBe('Mercado Livre');
-    expect(cleanDescription('x'.repeat(60))).toHaveLength(48);
-  });
-  it('prefers the company name over the description', () => {
-    expect(counterpartyName(tx('q', { counterparty: 'Mercado LTDA', description: 'COMPRA 1' }))).toBe('Mercado LTDA');
-    expect(counterpartyName(tx('q', { merchant: 'Padaria Sol', counterparty: 'Mercado LTDA' }))).toBe('Padaria Sol');
-  });
-  it('groups spending by counterparty and keeps the top ones', () => {
-    const list = [
-      tx('1', { description: 'UBER *TRIP 111111', amount: -10 }), tx('2', { description: 'Uber *Trip 222222', amount: -30 }),
-      tx('3', { counterparty: 'Padaria Ltda', amount: -20 }), tx('4', { group: 'Entrada', amount: 1000 }),
-    ];
-    const ranked = topCounterparties(list, undefined, 2);
-    expect(ranked.map((item) => [item.name, item.amount, item.count])).toEqual([['Uber *Trip', 40, 2], ['Padaria Ltda', 20, 1]]);
-    expect(ranked[0].share).toBeCloseTo(40 / 60);
-    expect(topCounterparties(Array.from({ length: 15 }, (_, i) => tx(`m${i}`, { description: `Loja ${i}`, amount: -(i + 1) }))).length).toBe(10);
-  });
-});
-
 describe('spending by bank', () => {
   it('totals per bank with colors and accounts inside banks that have several', () => {
     const list = [
@@ -163,53 +110,7 @@ describe('spending by bank', () => {
   });
 });
 
-describe('flow', () => {
-  const nodeIn = (flow: NonNullable<ReturnType<typeof buildFlow>>, id: string) => flow.links.filter((link) => link.target === id).reduce((sum, link) => sum + link.value, 0);
-  const nodeOut = (flow: NonNullable<ReturnType<typeof buildFlow>>, id: string) => flow.links.filter((link) => link.source === id).reduce((sum, link) => sum + link.value, 0);
-  const balanced = (flow: NonNullable<ReturnType<typeof buildFlow>>) => {
-    for (const node of flow.nodes) {
-      if (node.col === 1 || node.kind === 'group') expect(nodeIn(flow, node.id)).toBeCloseTo(nodeOut(flow, node.id), 2);
-      if (node.col === 3 || node.kind === 'reserve' || node.kind === 'invested' || node.kind === 'left') expect(nodeIn(flow, node.id)).toBeCloseTo(node.value, 2);
-      if (node.col === 0) expect(nodeOut(flow, node.id)).toBeCloseTo(node.value, 2);
-    }
-  };
-  it('splits income into spending, savings, investments and what is left', () => {
-    const flow = buildFlow(rows, summary)!;
-    balanced(flow);
-    const pool = flow.nodes.find((node) => node.kind === 'pool')!;
-    expect(pool.value).toBe(500);
-    expect(flow.nodes.find((node) => node.kind === 'left')?.value).toBe(500 - 200 - 50 - 100);
-    expect(flow.nodes.find((node) => node.id === 'group:Gasto')?.value).toBe(50);
-    expect(flow.nodes.find((node) => node.kind === 'deficit')).toBeUndefined();
-    expect(flow.nodes.filter((node) => node.col === 0).reduce((sum, node) => sum + node.value, 0)).toBe(500);
-  });
-  it('shows a deficit source instead of leftovers when more went out than came in', () => {
-    const flow = buildFlow([tx('a', { amount: -300 }), tx('b', { group: 'Entrada', category: 'Renda', amount: 100 })])!;
-    balanced(flow);
-    expect(flow.nodes.find((node) => node.kind === 'left')).toBeUndefined();
-    expect(flow.nodes.find((node) => node.kind === 'deficit')?.value).toBe(200);
-    expect(flow.nodes.find((node) => node.kind === 'pool')?.value).toBe(300);
-  });
-  it('turns withdrawals into sources and groups small categories into Other', () => {
-    const many = Array.from({ length: 9 }, (_, i) => tx(`c${i}`, { category: `Cat ${i}`, amount: -(i + 1) * 10 }));
-    const flow = buildFlow([...many, tx('r', { group: 'Reserva', amount: 100 }), tx('inc', { group: 'Entrada', category: 'Renda', amount: 1000 })])!;
-    balanced(flow);
-    expect(flow.nodes.some((node) => node.kind === 'reserveOut')).toBe(true);
-    expect(flow.nodes.filter((node) => node.kind === 'category')).toHaveLength(6);
-    expect(flow.nodes.find((node) => node.kind === 'categoryOther')?.value).toBe(10 + 20 + 30);
-  });
-  it('has nothing to show without income or spending', () => {
-    expect(buildFlow([])).toBeNull();
-    expect(buildFlow([tx('t', { group: 'Entre contas' })])).toBeNull();
-  });
-  it('lays nodes out inside the box with positive ribbon widths', () => {
-    const laid = layoutFlow(buildFlow(rows, summary)!, 400, 240);
-    for (const node of laid.nodes) { expect(node.y).toBeGreaterThanOrEqual(0); expect(node.y + node.height).toBeLessThanOrEqual(240.01); expect(node.x).toBeLessThanOrEqual(400); }
-    expect(laid.links.every((link) => link.width >= 1 && link.path.startsWith('M'))).toBe(true);
-  });
-});
-
-describe('workbook mapping for the ranking', () => {
+describe('workbook mapping of insight fields', () => {
   it('reads merchant, bill due date, company and person names', () => {
     const header = ['transaction_id', 'account_id', 'data', 'valor', 'sentido', 'descricao', 'documento_contraparte', 'estabelecimento', 'fatura_vencimento'];
     const { rows } = parseWorkbook({

@@ -3,6 +3,7 @@ import { Badge, Button, Card, Meter, Sheet } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import { budgetReport, parseLimit, type BudgetLine, type BudgetStatus } from '../budgets';
 import { BudgetCreateDialog } from './BudgetCreateDialog';
+import { CategoryOptions } from './ClassifyFields';
 
 const labels = { ok: 'budgetOk', near: 'budgetNear', over: 'budgetOver' } as const satisfies Record<BudgetStatus, string>;
 const tones = { ok: 'success', near: 'warning', over: 'danger' } as const satisfies Record<BudgetStatus, 'success' | 'warning' | 'danger'>;
@@ -39,7 +40,7 @@ export function BudgetsCard(props: { store: FinanceStore }) {
   const left = (item: BudgetLine) => item.limit - item.spent;
   const row = (item: BudgetLine) => <>
     <span class="budget-head"><strong>{item.category || s().t('budgetTotal')}</strong><Badge tone={tones[item.status]}>{s().t(labels[item.status])}</Badge></span>
-    <Meter label={`${item.category || s().t('budgetTotal')}: ${s().t(labels[item.status])}`} value={item.spent} max={item.limit} tone={tones[item.status]}
+    <Meter label={`${item.category || s().t('budgetTotal')}: ${s().t(labels[item.status])}`} value={Math.max(0, item.spent)} max={item.limit} tone={tones[item.status]}
       valueText={`${s().number(item.spent)} ${s().t('budgetOf')} ${s().number(item.limit)}`} />
     <span class="budget-figures">
       <span>{s().number(item.spent)} {s().t('budgetOf')} {s().number(item.limit)}</span>
@@ -71,8 +72,7 @@ export function BudgetsCard(props: { store: FinanceStore }) {
       </>}>
       <Show when={error()}><p class="sheet-error" role="alert">{error()}</p></Show>
       <label class="sheet-field"><span>{s().t('budgetCategory')}</span>
-        <input class="table-input" list="budget-category-options" autocomplete="off" readonly={existing()} value={category()} onInput={(event) => setCategory(event.currentTarget.value)} />
-        <datalist id="budget-category-options"><For each={s().categorySuggestions()}>{(name) => <option value={name} />}</For></datalist>
+        <select class="table-input" disabled={existing()} value={category()} onChange={(event) => setCategory(event.currentTarget.value)}><CategoryOptions store={props.store} current={category()} placeholder={s().t('chooseCategory')} /></select>
       </label>
       <label class="sheet-field"><span>{s().t('budgetLimit')}</span>
         <input class="table-input" type="text" inputmode="decimal" autocomplete="off" value={limit()} onInput={(event) => setLimit(event.currentTarget.value)} />

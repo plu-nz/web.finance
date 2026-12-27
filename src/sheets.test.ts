@@ -111,7 +111,7 @@ describe('saveAdjustment', () => {
   });
 
   it('signals a missing ajustes tab', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ error: { message: "Unable to parse range: 'ajustes'!A1:E1" } }, 400)));
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: { message: "Unable to parse range: 'ajustes'!1:1" } }, 400)));
     await expect(saveAdjustment(settings, 't1', 'Lazer', 'Gasto')).rejects.toMatchObject({ code: 'MISSING_ADJUSTMENTS_SHEET' });
   });
 });
@@ -126,6 +126,6 @@ describe('createAdjustmentsSheet', () => {
     expect(JSON.parse(String(first[1].body)).requests[0].addSheet.properties.title).toBe('ajustes');
     expect(second[1].method).toBe('PUT');
     expect(second[0].searchParams.get('valueInputOption')).toBe('RAW');
-    expect(JSON.parse(String(second[1].body)).values[0]).toEqual(['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em']);
+    expect(JSON.parse(String(second[1].body)).values[0]).toEqual(['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em', 'natureza']);
   });
 });

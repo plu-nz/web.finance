@@ -10,14 +10,14 @@ export function BankBreakdown(props: { store: FinanceStore }) {
   const s = () => props.store;
   const items = (): BarItem[] => {
     const rows = s().insights.banks();
-    const max = rows[0]?.amount || 1;
+    const max = Math.max(0, ...rows.map((row) => row.amount)) || 1;
     return rows.map((row) => ({
       id: row.bank || '—',
       label: <span class="bank-name" style={row.color ? { color: row.color } : undefined}>{row.bank || '—'}</span>,
-      amountText: `${s().number(row.amount)} · ${formatPercent(s().locale(), row.share)}`,
+      amountText: row.amount > 0 ? `${s().number(row.amount)} · ${formatPercent(s().locale(), row.share)}` : s().number(row.amount),
       ratio: row.amount / max,
       color: row.color,
-      sub: row.accounts.map((account) => ({ label: account.label || row.bank || '—', amountText: s().number(account.amount), ratio: account.amount / (row.amount || 1) })),
+      sub: row.accounts.map((account) => ({ label: account.label || row.bank || '—', amountText: s().number(account.amount), ratio: row.amount > 0 ? account.amount / row.amount : 0 })),
     }));
   };
   return <Card class="insight-card">

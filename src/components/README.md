@@ -4,19 +4,20 @@ Presentational Solid components for the Finance dashboard. Each takes the `store
 
 - [TopBar.tsx](TopBar.tsx) is the brand, connection status, language and account actions.
 - [SetupCard.tsx](SetupCard.tsx) is the sign-in and spreadsheet selection card.
-- [SummaryGrid.tsx](SummaryGrid.tsx) shows income, expenses, savings, investments, net balance and the transaction count, each with its change against earlier periods ([DeltaChip.tsx](DeltaChip.tsx)).
-- [OverviewInsights.tsx](OverviewInsights.tsx) composes [CategoryBreakdown.tsx](CategoryBreakdown.tsx) (tap a category to open its transactions), [BankBreakdown.tsx](BankBreakdown.tsx), [SpendingHeatmap.tsx](SpendingHeatmap.tsx), [TopDestinations.tsx](TopDestinations.tsx) and [FlowChart.tsx](FlowChart.tsx); they share [BarList.tsx](BarList.tsx).
+- [SummaryGrid.tsx](SummaryGrid.tsx) shows income, expenses, savings, investments and net balance, each with its change against earlier periods ([DeltaChip.tsx](DeltaChip.tsx)).
+- [OverviewInsights.tsx](OverviewInsights.tsx) composes [NatureBreakdown.tsx](NatureBreakdown.tsx) (income, fixed, variable and undefined spending), [CategoryBreakdown.tsx](CategoryBreakdown.tsx) (tap a category to open its transactions) and [BankBreakdown.tsx](BankBreakdown.tsx); the last two share [BarList.tsx](BarList.tsx).
 - [MonthlyChart.tsx](MonthlyChart.tsx) is the monthly bar chart: each month is a button in a roving-tabindex group (arrows, Home and End move the selection) with income, expenses and invested in the accessible name (the invested segment stacks on the orange expenses), plus a visible detail line for the selected month.
-- [Filters.tsx](Filters.tsx) holds the desktop inline filters (search, category), the date range inputs, and the phone `FilterBar` (search, filter button, removable chips, filter sheet with dates, category and bank).
+- [Filters.tsx](Filters.tsx) holds the desktop inline filters (search, category, nature), the date range inputs, and the phone `FilterBar` (search, filter button, removable chips, filter sheet with dates, category and nature).
 - [PeriodFilter.tsx](PeriodFilter.tsx) is the period pill row (a labelled group of `aria-pressed` buttons), the phone variant with the active range, and the desktop panel with pills, From/To dates and the bank select.
 - [TransactionList.tsx](TransactionList.tsx) is the phone list, grouped by day, and [TransactionTable.tsx](TransactionTable.tsx) the desktop table.
 - [BankName.tsx](BankName.tsx) draws a bank name in its institution color.
 - [BankPicker.tsx](BankPicker.tsx) is the global multi-bank filter: a button (all banks, one bank in its color, or a count) that opens a sheet of checkboxes. It sits in the phone header and in the desktop period panel.
 - [LoadMore.tsx](LoadMore.tsx) reveals the next batch of 50 transactions.
-- [EditSheet.tsx](EditSheet.tsx) uses the shared `Sheet` from `@plunz/storybook` (a modal bottom sheet that follows the on-screen keyboard; the owner sets `open`) to edit a transaction's category and group.
+- [EditSheet.tsx](EditSheet.tsx) uses the shared `Sheet` from `@plunz/storybook` (a modal bottom sheet that follows the on-screen keyboard; the owner sets `open`) to edit a transaction's category, group and nature.
 - [ClassifyTools.tsx](ClassifyTools.tsx) holds the "To review" quick filter, the selection mode and the CSV export; [BatchSheet.tsx](BatchSheet.tsx) classifies the selected transactions in one write. [EditSheet.tsx](EditSheet.tsx) also shows why a category was chosen, a history suggestion and the optional rule.
+- [ClassifyFields.tsx](ClassifyFields.tsx) holds the category, group and nature dropdown options used by every editor.
 - [SettingsView.tsx](SettingsView.tsx) is the Settings tab. The phone navigation between Overview, Transactions, Planning, and Settings is the shared `BottomNav` rendered in [App.tsx](../App.tsx); the review count on the Transactions tab is a small badge added there.
 - [PlanningView.tsx](PlanningView.tsx) is the Planning tab (and the desktop section after the transactions): [BudgetsCard.tsx](BudgetsCard.tsx) (monthly limits, progress, and the `Sheet` that edits them), [BudgetCreateDialog.tsx](BudgetCreateDialog.tsx) (asks before `orcamentos` is created), [RecurringCard.tsx](RecurringCard.tsx) and [InstallmentsCard.tsx](InstallmentsCard.tsx).
-- [ConfirmDialog.tsx](ConfirmDialog.tsx) asks before the `ajustes` tab is created.
+- [ConfirmDialog.tsx](ConfirmDialog.tsx) asks before the `ajustes` tab is created or a `natureza` header is added.
 
 Return to the [source overview](../README.md).

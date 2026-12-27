@@ -4,8 +4,9 @@ import type { FinanceStore } from '../finance-store';
 import { BankName } from './BankName';
 import { matchKey, ruleChoices } from '../rules';
 import { suggestFor } from '../review';
+import { CategoryOptions, NatureOptions, GroupOptions } from './ClassifyFields';
 
-/** Edits one transaction's category and group. Drafts live in the store, so closing keeps them. */
+/** Edits one transaction's category, group and nature. Drafts live in the store, so closing keeps them. */
 export function EditSheet(props: { store: FinanceStore; id: string; onClose: () => void }) {
   const s = () => props.store;
   const row = () => s().transactions().find((item) => item.id === props.id);
@@ -30,12 +31,19 @@ export function EditSheet(props: { store: FinanceStore; id: string; onClose: () 
       <Show when={s().sourceText(current())}>{(text) => <p class="why-line"><span>{s().t('sourceTitle')}</span>{text()}</p>}</Show>
       <Show when={error()}><p class="sheet-error" role="alert">{error()}</p></Show>
       <label class="sheet-field"><span>{s().t('category')}</span>
-        <input class="table-input" list="category-options" autocomplete="off" value={s().draftFor(current()).category} onInput={(event) => s().changeDraft(current(), 'category', event.currentTarget.value)} />
-        <datalist id="category-options"><For each={s().categorySuggestions()}>{(category) => <option value={category} />}</For></datalist>
+        <select class="table-input" value={s().draftFor(current()).category} onChange={(event) => s().changeDraft(current(), 'category', event.currentTarget.value)}><CategoryOptions store={props.store} current={s().draftFor(current()).category} placeholder={s().t('chooseCategory')} /></select>
       </label>
       <label class="sheet-field"><span>{s().t('group')}</span>
-        <select class="table-input" value={s().draftFor(current()).group} onChange={(event) => s().changeDraft(current(), 'group', event.currentTarget.value)}><For each={s().groupOptions(s().draftFor(current()).group)}>{(group) => <option value={group.value}>{group.label ? s().t(group.label) : group.value}</option>}</For></select>
+        <select class="table-input" value={s().draftFor(current()).group} onChange={(event) => s().changeDraft(current(), 'group', event.currentTarget.value)}><GroupOptions store={props.store} current={s().draftFor(current()).group} /></select>
       </label>
+      <Show when={s().draftIsSpending(current())}>
+        <label class="sheet-field"><span>{s().t('nature')}</span>
+          <select class="table-input" value={s().draftNature(current())} onChange={(event) => s().changeDraft(current(), 'nature', event.currentTarget.value)}><NatureOptions store={props.store} current={s().draftNature(current())} automatic={s().automaticText(current())} /></select>
+        </label>
+        <Show when={s().suggestsFixed(current())}><div class="suggestion"><span>{s().t('suggestFixed')}</span>
+          <Button size="sm" variant="outline" onClick={() => s().changeDraft(current(), 'nature', 'fixed')}>{s().t('useSuggestion')}</Button></div></Show>
+      </Show>
+      <Show when={s().draftIsIncome(current())}><p class="why-line"><span>{s().t('nature')}</span>{s().natureLabel('income')}</p></Show>
       <Show when={suggestion()}>{(hint) => <div class="suggestion"><span>{s().t('suggestion')}: <strong>{hint().category}</strong>{hint().group ? ` · ${hint().group}` : ''}</span>
         <Button size="sm" variant="outline" onClick={() => { s().changeDraft(current(), 'category', hint().category); if (hint().group) s().changeDraft(current(), 'group', hint().group); }}>{s().t('useSuggestion')}</Button></div>}</Show>
       <Show when={choices().length}>

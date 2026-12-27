@@ -17,13 +17,16 @@ export interface BarItem {
   sub?: Array<{ label: string; amountText: string; ratio: number }>;
 }
 
+/** A refund can make a value zero or negative, which draws no bar. */
+const barWidth = (ratio: number) => ratio > 0 ? `${Math.min(100, Math.max(1, ratio * 100))}%` : '0';
+
 /** Horizontal bars with a name and a value on every row; the bar is drawn under the text so long names never collide with it. */
 export function BarList(props: { label: string; items: BarItem[]; limit: number; moreLabel: string; lessLabel: string }) {
   const [expanded, setExpanded] = createSignal(false);
   const shown = () => expanded() ? props.items : props.items.slice(0, props.limit);
   const body = (item: BarItem) => <>
     <span class="bar-head"><span class="bar-name">{item.label}</span><span class="bar-value">{item.amountText}</span></span>
-    <span class="bar-track" aria-hidden="true"><span class="bar-fill" style={{ width: `${Math.max(1, item.ratio * 100)}%`, ...(item.color ? { background: item.color } : {}) }} /></span>
+    <span class="bar-track" aria-hidden="true"><span class="bar-fill" style={{ width: barWidth(item.ratio), ...(item.color ? { background: item.color } : {}) }} /></span>
     <Show when={item.detail}><span class="bar-detail">{item.detail}</span></Show>
   </>;
   return <>
@@ -34,7 +37,7 @@ export function BarList(props: { label: string; items: BarItem[]; limit: number;
         </Show>
         <Show when={item().sub?.length}>
           <ul class="bar-sub">
-            <For each={item().sub}>{(sub) => <li><span class="bar-head"><span class="bar-name">{sub.label}</span><span class="bar-value">{sub.amountText}</span></span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style={{ width: `${Math.max(1, sub.ratio * 100)}%`, ...(item().color ? { background: item().color } : {}) }} /></span></li>}</For>
+            <For each={item().sub}>{(sub) => <li><span class="bar-head"><span class="bar-name">{sub.label}</span><span class="bar-value">{sub.amountText}</span></span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style={{ width: barWidth(sub.ratio), ...(item().color ? { background: item().color } : {}) }} /></span></li>}</For>
           </ul>
         </Show>
       </li>}</For>
