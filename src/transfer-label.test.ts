@@ -18,8 +18,8 @@ describe('transfer lines', () => {
     expect(transferName(store, pair('Transferências'))).toBe('transferDescription, from One to Two, 10.00');
     expect(transferName(store, pair('Fatura'))).toBe('billPaymentDescription, from One to Two, 10.00');
   });
-  it('names a bill payment within one bank once', () => {
-    expect(transferName(store, { out: side('One', 'Fatura'), in: side('One', 'Fatura') })).toBe('billPaymentDescription, One, 10.00');
+  it('names both sides of a bill payment within one bank', () => {
+    expect(transferName(store, { out: side('One', 'Fatura'), in: side('One', 'Fatura') })).toBe('billPaymentDescription, from One to One, 10.00');
   });
   it('colors bill amounts apart from transfer amounts', () => {
     expect(transferAmountClass(pair('Fatura'))).toBe('transfer-amount is-bill');

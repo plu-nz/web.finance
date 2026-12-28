@@ -1,4 +1,4 @@
-import { transferSides } from '../account-name';
+import { sideName } from '../account-name';
 import { isBillCategory } from '../cards';
 import type { FinanceStore } from '../finance-store';
 import type { TransferPair } from '../transfers';
@@ -13,11 +13,9 @@ export function transferAmountClass(pair: TransferPair): string {
   return isBillCategory(pair.out.category) ? 'transfer-amount is-bill' : 'transfer-amount';
 }
 
-/** "Transfer between accounts, from A to B, 100.00", or "Card bill payment, A, 100.00", for accessible names. */
+/** "Transfer between accounts, from A to B, 100.00", for accessible names. */
 export function transferName(store: FinanceStore, pair: TransferPair): string {
-  const [from, to] = transferSides(pair).map((side) => side.name || '—');
-  const name = to === undefined
-    ? `${transferDescription(store, pair)}, ${from}`
-    : store.t('transferName').replace('{description}', () => transferDescription(store, pair)).replace('{from}', () => from).replace('{to}', () => to);
+  const name = store.t('transferName').replace('{description}', () => transferDescription(store, pair))
+    .replace('{from}', () => sideName(pair, pair.out).name || '—').replace('{to}', () => sideName(pair, pair.in).name || '—');
   return `${name}, ${store.number(Math.abs(pair.out.amount))}`;
 }

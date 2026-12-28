@@ -19,9 +19,3 @@ export function sideName(pair: TransferPair, row: Transaction): AccountName {
   if (pair.out.account !== pair.in.account || isBillCategory(pair.out.category)) return accountName(row);
   return { name: row.accountLabel || row.account, color: row.accountColor || row.color };
 }
-
-/** The names a transfer line shows: the paying side first, or one name when a bill payment stays under it. */
-export function transferSides(pair: TransferPair): AccountName[] {
-  const out = sideName(pair, pair.out), other = sideName(pair, pair.in);
-  return isBillCategory(pair.out.category) && out.name === other.name ? [out] : [out, other];
-}

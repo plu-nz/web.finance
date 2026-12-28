@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountName, sideName, transferSides } from './account-name';
+import { accountName, sideName } from './account-name';
 import type { Transaction } from './sheets';
 
 const row = (extra: Partial<Transaction> = {}): Transaction => ({ id: 'r', date: '2026-12-01', month: '2026-12', account: 'Bank', description: '', type: '', group: '', category: '', amount: -1, color: '#aaaaaa', ...extra });
@@ -35,17 +35,17 @@ describe('sideName', () => {
 
 describe('card bill payments', () => {
   const bill = (extra: Partial<Transaction> = {}) => row({ category: 'Fatura', ...extra });
-  it('shows one bank name, without the account labels', () => {
-    const pair = { out: bill({ accountLabel: 'Bank conta' }), in: bill({ accountLabel: 'Bank cartão' }) };
-    expect(transferSides(pair)).toEqual([{ name: 'Bank', color: '#aaaaaa' }]);
+  const names = (out: Transaction, into: Transaction) => [out, into].map((side) => sideName({ out, in: into }, side).name);
+  it('names both sides by bank, without the account labels, even within one bank', () => {
+    expect(names(bill({ accountLabel: 'Bank conta' }), bill({ accountLabel: 'Bank cartão' }))).toEqual(['Bank', 'Bank']);
+    expect(names(bill(), bill({ account: 'Other' }))).toEqual(['Bank', 'Other']);
   });
-  it('shows both sides when their names differ', () => {
-    const pair = { out: bill({ accountLabel: 'Invest', accountColor: '#bbbbbb' }), in: bill({ accountLabel: 'Bank cartão' }) };
-    expect(transferSides(pair).map((side) => side.name)).toEqual(['Invest', 'Bank']);
-    expect(transferSides({ out: bill(), in: bill({ account: 'Other' }) }).map((side) => side.name)).toEqual(['Bank', 'Other']);
+  it('keeps the label of an account with its own color', () => {
+    expect(names(bill({ accountLabel: 'Invest', accountColor: '#bbbbbb' }), bill({ accountLabel: 'Bank cartão' }))).toEqual(['Invest', 'Bank']);
   });
   it('goes by the saved category of the paying side', () => {
-    expect(transferSides({ out: row({ category: 'Fatura de cartão' }), in: row() })).toHaveLength(1);
-    expect(transferSides({ out: row({ category: 'Transferências' }), in: row() })).toHaveLength(2);
+    const card = row({ accountLabel: 'Bank cartão' });
+    expect(names(row({ category: 'Fatura de cartão', accountLabel: 'Bank conta' }), card)).toEqual(['Bank', 'Bank']);
+    expect(names(row({ category: 'Transferências', accountLabel: 'Bank conta' }), card)).toEqual(['Bank conta', 'Bank cartão']);
   });
 });
