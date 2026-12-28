@@ -47,7 +47,7 @@ export function FilterBar(props: { store: FinanceStore }) {
     <Sheet open={open()} title={s().t('filters')} closeLabel={s().t('closeSheet')} onClose={() => setOpen(false)}
       footer={<>
         <Button variant="ghost" class="sheet-secondary" disabled={!activeFilterCount(s().filters())} onClick={s().clearFilters}>{s().t('clearFilters')}</Button>
-        <Button class="sheet-primary" onClick={() => setOpen(false)}>{s().t('showResults')} ({s().count(s().filtered().length)})</Button>
+        <Button class="sheet-primary" onClick={() => setOpen(false)}>{s().t('showResults')} ({s().count(s().lines().length)})</Button>
       </>}>
       <div class="sheet-dates"><DateRange store={props.store} /></div>
       <CategorySelect store={props.store} />

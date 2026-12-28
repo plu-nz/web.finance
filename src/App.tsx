@@ -19,11 +19,11 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 function TransactionsCard(props: { store: FinanceStore }) {
   const s = () => props.store;
   return <Card class="transactions-card" id="transactions">
-    <div class="section-title"><div><p class="eyebrow">{s().t('activityEyebrow')}</p><h2>{s().t('activity')}</h2></div><span class="count-pill">{s().visibleRows().length}</span></div>
+    <div class="section-title"><div><p class="eyebrow">{s().t('activityEyebrow')}</p><h2>{s().t('activity')}</h2></div><span class="count-pill">{s().lines().length}</span></div>
     <Filters store={props.store} />
     <ClassifyTools store={props.store} />
     <TransactionTable store={props.store} />
-    <div class="table-footer"><span>{s().visibleRows().length} {s().t('rows')}</span><span>{s().t('adjustmentHint')}</span></div>
+    <div class="table-footer"><span>{s().lines().length} {s().t('rows')}</span><span>{s().t('adjustmentHint')}</span></div>
   </Card>;
 }
 
@@ -81,7 +81,7 @@ export default function App() {
               <PhonePeriod store={store} />
               <FilterBar store={store} />
               <ClassifyTools store={store} />
-              <p class="tx-count">{store.count(store.visibleRows().length)} {t('rows')}</p>
+              <p class="tx-count">{store.count(store.lines().length)} {t('rows')}</p>
               <TransactionList store={store} />
               <p class="table-footer">{t('adjustmentHint')}</p>
             </Show>

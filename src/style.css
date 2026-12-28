@@ -153,6 +153,11 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .tx-details div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
 .tx-details dt { color: var(--quiet); }
 .tx-details dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.transfer-amount { color: var(--text); }
+.tx-row-title.is-transfer { white-space: normal; overflow-wrap: anywhere; }
+.transfer-side { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.transfer-side h3 { margin: 0; color: var(--text); font-size: 14px; }
+.transfer-edit, .transfer-back { justify-self: start; align-self: flex-start; min-height: var(--touch); }
 .sheet-field { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
 .sheet-error { margin: 0; padding: 10px 12px; border: 1px solid #713f4d; color: var(--red); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

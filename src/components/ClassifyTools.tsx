@@ -17,8 +17,8 @@ export function ClassifyTools(props: { store: FinanceStore }) {
     </div>
     <Show when={s().selecting()}>
       <div class="classify-row select-bar">
-        <label class="check-label"><input type="checkbox" checked={s().page().shown.length > 0 && s().page().shown.every((row) => s().selected().has(row.id))} onChange={s().selectAllShown} />{s().t('selectAll')}</label>
-        <span class="select-count" role="status">{s().count(s().selected().size)} {s().t('selectedCount')}</span>
+        <label class="check-label"><input type="checkbox" checked={s().allShownSelected()} onChange={s().selectAllShown} />{s().t('selectAll')}</label>
+        <span class="select-count" role="status">{s().count(s().selectedLines())} {s().t('selectedCount')}</span>
         <Button size="sm" disabled={!s().selected().size} aria-haspopup="dialog" onClick={() => setOpen(true)}>{s().t('classifySelected')}</Button>
       </div>
     </Show>

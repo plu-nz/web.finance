@@ -17,6 +17,7 @@
 - [rules.ts](rules.ts) picks the priority and builds the `regras` row for a rule created from a correction; [review.ts](review.ts) finds rows to review and suggests from history; [export.ts](export.ts) builds the CSV export; [classification.test.ts](classification.test.ts) covers them with source attribution and the write requests.
 - [session.ts](session.ts) keeps the short-lived access token in this tab's `sessionStorage`; [session.test.ts](session.test.ts) covers it.
 - [sheets.test.ts](sheets.test.ts) covers sheet parsing, error mapping, and request shapes with Vitest.
+- [transfers.ts](transfers.ts) pairs the two sides of a transfer between own accounts, builds the list lines and limits what a pair may be classified as; [transfers.test.ts](transfers.test.ts) covers it.
 - [details.ts](details.ts) lists the transaction fields the details sheet shows; [details.test.ts](details.test.ts) covers it.
 - [locale.ts](locale.ts) contains localized product copy and system-language detection.
 - [locale-preference.ts](locale-preference.ts) reads and writes the shared PLUNZ locale cookie and local fallback.

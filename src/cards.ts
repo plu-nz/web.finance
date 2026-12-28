@@ -8,9 +8,9 @@ import type { Transaction } from './sheets';
  */
 
 export const billCategory = 'Fatura de cartão';
-const transferGroup = 'Entre contas';
-const transferCategory = 'Entre minhas contas';
-const spendingGroups = ['Gasto', 'Compra no cartão'];
+export const transferGroup = 'Entre contas';
+export const transferCategory = 'Entre minhas contas';
+export const spendingGroups = ['Gasto', 'Compra no cartão'];
 /** A payment made matches a payment received at most this many days apart. */
 const matchDays = 5;
 /** A payment made is covered when its connection has card purchases this many days before it. */

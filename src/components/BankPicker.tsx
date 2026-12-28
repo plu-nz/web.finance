@@ -18,7 +18,7 @@ export function BankPicker(props: { store: FinanceStore; compact?: boolean }) {
     <Sheet open={open()} title={s().t('banks')} closeLabel={s().t('closeSheet')} onClose={() => setOpen(false)}
       footer={<>
         <Button variant='ghost' class='sheet-secondary' disabled={selected().length === 0} onClick={() => s().setAccounts([])}>{s().t('allAccounts')}</Button>
-        <Button class='sheet-primary' onClick={() => setOpen(false)}>{s().t('showResults')} ({s().count(s().filtered().length)})</Button>
+        <Button class='sheet-primary' onClick={() => setOpen(false)}>{s().t('showResults')} ({s().count(s().lines().length)})</Button>
       </>}>
       <ul class='bank-options'>
         <For each={s().accounts()}>{(account) => <li><label class='bank-option'><input type='checkbox' checked={selected().includes(account)} onChange={() => s().toggleAccount(account)} /><BankName name={account} color={s().colors().get(account)} /></label></li>}</For>

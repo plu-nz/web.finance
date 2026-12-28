@@ -11,6 +11,7 @@ import { presetRange, type Preset } from './period';
 import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
 import { createBudgets } from './budgets-store';
 import { createInsights } from './insights-store';
+import { isNeutralGroup, itemIds, listItems, neutralCategories, pairKey, pairTransfers, pairsById, type ListItem, type TransferPair } from './transfers';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
 
 export interface TokenState { value: string; expiresAt: number }
@@ -93,7 +94,12 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const chart = createMemo(() => monthlySeries(filterTransactions(transactions(), { ...filters(), from: '', to: '' }, locale()), 8, catalog().summary));
   // Rows the transactions list shows: the filters, narrowed to the ones still to review when that toggle is on.
   const visibleRows = createMemo(() => reviewOnly() ? filtered().filter(needsReview) : filtered());
-  const page = createMemo(() => paginate(visibleRows(), visible()));
+  // Own-account transfers are paired over every loaded row, then listed as one line. Totals and the CSV stay raw.
+  const pairs = createMemo(() => pairTransfers(transactions()));
+  const pairOfId = createMemo(() => pairsById(pairs()));
+  const pairOf = (id: string): TransferPair | undefined => pairOfId().get(id);
+  const lines = createMemo(() => listItems(visibleRows(), pairOfId()));
+  const page = createMemo(() => paginate(lines(), visible()));
   const reviewCount = createMemo(() => countReview(transactions()));
   const rulesEnabled = createMemo(() => canCreateRules(tabs()));
   const insights = createInsights({ transactions, filters, locale, filtered, summary: () => catalog().summary });
@@ -326,6 +332,25 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   function discardDraft(row: Transaction) {
     setDrafts((current) => { const next = { ...current }; delete next[row.id]; return next; });
   }
+  /** Drops the drafts of saved rows, including the drafts of pairs they belong to. */
+  function clearDrafts(ids: string[]) {
+    const saved = new Set(ids);
+    setDrafts((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !key.split('\n').some((id) => saved.has(id)))));
+  }
+
+  // One category and group for both sides of a transfer, limited to neutral groups so the money is not counted twice.
+  const neutralSuggestions = () => neutralCategories(categorySuggestions(), catalog());
+  const neutralGroupOptions = (current: string) => groupOptions(current).filter((group) => isNeutralGroup(group.value) && !group.value.includes(' / '));
+  const pairDraft = (pair: TransferPair): Draft => drafts()[pairKey(pair)] || { category: pair.out.category, group: pair.out.group };
+  function changePairDraft(pair: TransferPair, field: keyof Draft, value: string) {
+    const mapped = field === 'category' ? groupForCategory(catalog(), value, false) : '';
+    const next = { ...pairDraft(pair), [field]: value, ...(isNeutralGroup(mapped) ? { group: mapped } : {}) };
+    setDrafts((current) => ({ ...current, [pairKey(pair)]: next }));
+  }
+  function discardPairDraft(pair: TransferPair) {
+    setDrafts((current) => { const next = { ...current }; delete next[pairKey(pair)]; return next; });
+  }
+  const hasDraft = (item: ListItem) => !!(item.kind === 'transfer' && drafts()[pairKey(item.pair)]) || itemIds(item).some((id) => drafts()[id]);
 
   /**
    * Appends the adjustments (and an optional rule) and returns the outcome. Keeps the create-on-first-save flow for
@@ -381,7 +406,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     try {
       const result = await commit([row.id], category, draft.group, options.rule);
       if (result.status === 'declined') { showNotice(t('createDeclined'), 'info'); return false; }
-      setDrafts((current) => { const next = { ...current }; delete next[row.id]; return next; });
+      clearDrafts([row.id]);
       reportCommit(result, t('saved'));
       return !result.ruleError;
     } catch (error) { reportSheetError(error, 'saveError'); return false; }
@@ -392,28 +417,50 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const selectedRows = createMemo(() => transactions().filter((row) => selected().has(row.id)));
   const batchRule = createMemo(() => rulesEnabled() ? sharedRuleChoice(selectedRows()) : null);
   function startSelecting(on: boolean) { setSelecting(on); if (!on) setSelected(new Set<string>()); }
-  function toggleSelected(id: string) {
-    setSelected((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
-  }
-  /** Selects every row of the shown pages, or clears them all when they are all selected already. */
-  function selectAllShown() {
-    const ids = page().shown.map((row) => row.id);
+  const isSelected = (item: ListItem) => itemIds(item).every((id) => selected().has(id));
+  /** Selects or clears a whole line: both sides of a transfer. */
+  function toggleSelected(item: ListItem) { toggleIds(itemIds(item)); }
+  function toggleIds(ids: string[]) {
     setSelected((current) => ids.every((id) => current.has(id)) ? new Set([...current].filter((id) => !ids.includes(id))) : new Set([...current, ...ids]));
   }
+  const selectedPairs = createMemo(() => pairs().filter((pair) => selected().has(pair.out.id) && selected().has(pair.in.id)).length);
+  const selectedLines = () => selected().size - selectedPairs();
+  const allShownSelected = () => page().shown.length > 0 && page().shown.every(isSelected);
+  /** Selects every line of the shown pages, or clears them all when they are all selected already. */
+  function selectAllShown() { toggleIds(page().shown.flatMap(itemIds)); }
   async function saveBatch(category: string, group: string, withRule: boolean): Promise<boolean> {
     const name = category.trim();
     const ids = selectedRows().map((row) => row.id);
     if (!name) { showNotice(t('categoryRequired'), 'error'); return false; }
     if (!ids.length) return false;
+    if (selectedPairs() && !isNeutralGroup(group)) return false;
     if (!settings()) { authExpired(); return false; }
     setSavingId('batch');
     try {
       const result = await commit(ids, name, group, withRule ? batchRule() ?? undefined : undefined);
       if (result.status === 'declined') { showNotice(t('createDeclined'), 'info'); return false; }
-      setDrafts((current) => { const next = { ...current }; for (const id of ids) delete next[id]; return next; });
+      clearDrafts(ids);
       setSelected(new Set<string>()); setSelecting(false);
       reportCommit(result, `${count(ids.length)} ${t('batchSaved')}`);
       return !result.ruleError;
+    } catch (error) { reportSheetError(error, 'saveError'); return false; }
+    finally { setSavingId(''); }
+  }
+  /** Writes one category and group to both sides of a transfer in a single request. Resolves true when written. */
+  async function savePair(pair: TransferPair): Promise<boolean> {
+    const draft = pairDraft(pair);
+    const category = draft.category.trim();
+    if (!category) { showNotice(t('categoryRequired'), 'error'); return false; }
+    if (!isNeutralGroup(draft.group)) return false;
+    if (!settings()) { authExpired(); return false; }
+    const ids = [pair.out.id, pair.in.id];
+    setSavingId(pairKey(pair));
+    try {
+      const result = await commit(ids, category, draft.group);
+      if (result.status === 'declined') { showNotice(t('createDeclined'), 'info'); return false; }
+      clearDrafts(ids);
+      reportCommit(result, t('saved'));
+      return true;
     } catch (error) { reportSheetError(error, 'saveError'); return false; }
     finally { setSavingId(''); }
   }
@@ -453,7 +500,8 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setAccounts, toggleAccount, setPreset, setRange, periodText, clearFilters,
     busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
     connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, insights, page, loadMore,
-    visibleRows, reviewOnly, setReviewOnly, reviewCount, rulesEnabled, selecting, startSelecting, selected, selectedRows, toggleSelected, selectAllShown, batchRule, saveBatch, sourceText, exportCsv,
+    visibleRows, lines, pairOf, reviewOnly, setReviewOnly, reviewCount, rulesEnabled, selecting, startSelecting, selected, selectedRows, selectedPairs, selectedLines, isSelected, toggleSelected, allShownSelected, selectAllShown, batchRule, saveBatch,
+    neutralSuggestions, neutralGroupOptions, pairDraft, changePairDraft, discardPairDraft, savePair, hasDraft, sourceText, exportCsv,
     catalog, ...planning,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,
   };

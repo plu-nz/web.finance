@@ -76,8 +76,8 @@ export function distinct(rows: Transaction[], key: 'account' | 'category' | 'mon
 }
 
 /** Splits an already sorted list into consecutive runs that share a date. */
-export function groupByDay(rows: Transaction[]): Array<{ date: string; rows: Transaction[] }> {
-  const days: Array<{ date: string; rows: Transaction[] }> = [];
+export function groupByDay<T extends { date: string }>(rows: T[]): Array<{ date: string; rows: T[] }> {
+  const days: Array<{ date: string; rows: T[] }> = [];
   for (const row of rows) {
     const last = days[days.length - 1];
     if (last && last.date === row.date) last.rows.push(row);
