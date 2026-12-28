@@ -94,20 +94,19 @@ button, input, select { font: inherit; }
 .filters .plz-field__label { font-size: 10px; }
 .filters .plz-field__input { min-height: 40px; font-size: 11px; }
 .table-scroll { overflow: auto; margin: 0 -12px; padding: 0 12px; overscroll-behavior-inline: contain; }
-table { width: 100%; min-width: 780px; border-collapse: collapse; white-space: nowrap; }
-th { padding: 9px 7px; border-bottom: 1px solid var(--border); color: var(--quiet); font-size: 9px; font-weight: 650; letter-spacing: .65px; text-align: left; text-transform: uppercase; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 9px 7px; border-bottom: 1px solid var(--border); color: var(--quiet); font-size: 9px; font-weight: 650; letter-spacing: .65px; text-align: left; text-transform: uppercase; white-space: nowrap; }
 td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); font-size: 10px; }
-.description-cell { min-width: 145px; }
-.description-cell small { display: block; overflow: hidden; max-width: 175px; text-overflow: ellipsis; }
-.tx-name { display: block; min-height: 24px; max-width: 175px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.description-cell { width: 34%; min-width: 130px; }
+.tx-line { cursor: pointer; }
+.tx-line:hover { background: var(--surface-soft); }
+.tx-line .tx-row-pending { margin-left: 6px; font-size: 10px; white-space: nowrap; }
+.tx-name { display: block; min-height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 .tx-name:hover { color: var(--blue); text-decoration: underline; }
 .tx-name:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.description-cell small { margin-top: 3px; color: var(--quiet); font: 9px ui-monospace,monospace; }
-.date-cell { min-width: 83px; }
+.date-cell, td.amount-cell { white-space: nowrap; }
 .amount-cell { font-variant-numeric: tabular-nums; font-weight: 600; }
 .table-input { width: 112px; min-height: 37px; padding: 0 7px; border: 1px solid var(--border); border-radius: 0; background: var(--bg); color: var(--text); font-size: 10px; }
-.group-select { width: 120px; }
-.category-select { display: block; width: 140px; }
 .table-input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .empty-row,.more-row { padding: 24px 12px; color: var(--muted); text-align: center; white-space: normal; }
 .more-row { padding: 12px; color: var(--quiet); font-size: 10px; }
@@ -220,7 +219,7 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 }
 
 .bank-name { font-weight: 600; }
-.bank-cell small { display: block; margin-top: 3px; color: var(--quiet); font-size: 9px; }
+.bank-cell small { color: var(--quiet); font-size: 9px; }
 
 .period-pills { display: flex; gap: 8px; margin: 0 -14px 6px; padding: 0 14px 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .period-pills::-webkit-scrollbar { display: none; }
