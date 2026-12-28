@@ -1,5 +1,5 @@
 import { buildClassifier, emptyCatalog, isInflow, type Catalog, type ClassSource, type Classification, type Tabs, type Tx } from './classify';
-import { applyCardPayments, applyRefunds, type CardEntry } from './cards';
+import { applyBankRefunds, applyCardPayments, applyRefunds, type CardEntry } from './cards';
 import { cellText, headerNames, keyOf, plain, table } from './cells';
 import { readableColor } from './colors';
 import { parseBudgets, type Budgets } from './budgets';
@@ -35,7 +35,7 @@ export interface Transaction {
   billDue?: string;
   /** Installment `number` of `total` (`parcela` and `total_parcelas`), when the purchase is paid in installments. */
   installment?: { number: number; total: number };
-  /** A card refund: counts as negative spending. */
+  /** A refund: counts as negative spending. */
   refund?: boolean;
 }
 export interface SheetSettings {
@@ -261,6 +261,7 @@ export function parseWorkbook(tabs: Tabs): Workbook {
   });
   applyCardPayments(entries, classifier.catalog);
   applyRefunds(entries);
+  applyBankRefunds(entries);
   const result = entries.map((entry) => entry.item);
   return { rows: result, catalog: classifier.catalog, tabs, budgets: parseBudgets(tabs.orcamentos ?? []) };
 }

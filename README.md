@@ -57,7 +57,9 @@ Workbook layout only. Card spending counts by purchase, so bill payments stay ou
 - **Refund** (any other card inflow that the rules left as the fallback, as income or in a spending group): negative spending on its own date. It copies category and group from the latest purchase of the same amount on that card (same merchant first, each purchase once, installments never). Without one it is classified like an outflow, and flagged for review if only the fallback applies.
 - **Cashback and points**: neither income nor spending.
 
-Inflows on other accounts are never touched. Excluded rows are in `Entre contas`, and each row says why.
+- **Bank account refund** (inflow on another account described as `Reembolso`, `Devolução` or `Estorno` of a `compra`, `transferência` or `Pix`, that the rules left as the fallback, as income or in a spending group): negative spending on its own date. It copies the latest payment of the same amount on that account in the 90 days before it (each payment once, same `documento_contraparte` when both have one), or else a larger payment to the same document, for partial refunds. Without one it is classified like an outflow. An inflow described as `Transferência enviada` or `Pix enviado` is a refund only when such a payment exists.
+
+Other inflows on other accounts are never touched. Excluded rows are in `Entre contas`, and each row says why.
 
 ### Legacy layout
 The `classificado` sheet needs these header names in columns A:M: `Transaction ID`, `Data`, `Mês (AAAA-MM)`, `Banco/Conexão`, `Descrição`, `Tipo Original`, `Operation Type`, `Contraparte`, `Documento`, `Cartão/Fatura`, `Valor com Sinal`, `Grupo`, `Categoria`.

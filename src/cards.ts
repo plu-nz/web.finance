@@ -1,10 +1,10 @@
-import { plain } from './cells';
+import { keyOf, plain } from './cells';
 import type { Catalog, Classification } from './classify';
 import type { Transaction } from './sheets';
 
 /**
  * Card accounts (`contas.tipo` = `cartão`): spending counts by purchase, so bill payments stay out of the totals and
- * refunds are deducted. Only the workbook layout uses this. An explicit `ajustes` row (category or group) always wins.
+ * refunds are deducted, on cards and on bank accounts. Only the workbook layout uses this. An explicit `ajustes` row (category or group) always wins.
  */
 
 export const billCategory = 'Fatura de cartão';
@@ -37,6 +37,12 @@ const madePayment = [
   /^pagamento (do )?cartao de credito\b/,
   /^debito automatico (de |da )?fatura (do |de )?cartao\b/,
 ];
+/** A bank account credit whose description says it undoes a purchase or an outgoing transfer. */
+const bankRefund = /^(reembolso|devolucao|estorno) (de )?(compra|transferencia|pix)\b/;
+/** Some banks repeat the outgoing description on the returned money, so it needs a matching payment to count as a refund. */
+const returnedTransfer = /^(transferencia|pix) enviad[ao]\b/;
+/** A bank refund matches a payment made at most this many days before it. */
+const bankRefundDays = 90;
 const reward = /cash ?back|\bpontos\b|\bpoints\b|\brewards?\b/;
 
 const day = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
@@ -54,8 +60,8 @@ const isMade = ({ item, card, inflow, base }: CardEntry) => !card && !inflow
   && (item.type.toUpperCase() === 'PAGAMENTO_FATURA' || plain(base.category) === plain(billCategory)
     || madePayment.some((pattern) => pattern.test(plain(item.description))));
 /** Other card inflows that the rules left as the fallback, as income, or in a spending group (a rule by MCC or merchant also matches the refund). */
-const isCredit = (entry: CardEntry) => entry.card && entry.inflow && !isReceived(entry)
-  && (entry.base.source.kind === 'fallback' || entry.base.group === 'Entrada' || spendingGroups.includes(entry.base.group));
+const isCredit = (entry: CardEntry) => entry.card && entry.inflow && !isReceived(entry) && isOpen(entry);
+const isOpen = ({ base }: CardEntry) => base.source.kind === 'fallback' || base.group === 'Entrada' || spendingGroups.includes(base.group);
 
 /** Ids of payments made that pair with a received payment: same amount, closest dates first, one to one. */
 function matchPayments(made: CardEntry[], received: CardEntry[]): Set<string> {
@@ -119,12 +125,47 @@ export function applyRefunds(entries: CardEntry[]): void {
       .filter((purchase) => !used.has(purchase) && purchase.item.accountId === item.accountId && purchase.item.date <= item.date && cents(purchase.item.amount) === cents(item.amount))
       .sort((a, b) => Number(nameOf(b.item) === name) - Number(nameOf(a.item) === name) || b.item.date.localeCompare(a.item.date));
     if (match) used.add(match);
-    if (!adjusted(item)) {
-      const from = match ? match.item : refund.asOutflow();
-      item.category = from.category; item.group = from.group;
-      item.review = from.source?.kind === 'fallback';
-      item.source = { kind: 'refund', detail: '' };
-    }
-    if (spendingGroups.includes(item.group)) item.refund = true;
+    deduct(refund, match);
+  }
+}
+
+/** Copies the classification of the purchase (or of the refund read as an outflow) and counts it as negative spending. */
+function deduct(refund: CardEntry, match?: CardEntry) {
+  const item = refund.item;
+  if (!adjusted(item)) {
+    const from = match ? match.item : refund.asOutflow();
+    item.category = from.category; item.group = from.group;
+    item.review = from.source?.kind === 'fallback';
+    item.source = { kind: 'refund', detail: '' };
+  }
+  if (spendingGroups.includes(item.group)) item.refund = true;
+}
+
+/**
+ * Refunds on bank accounts, in place: a returned purchase or transfer is negative spending, not income. It copies the
+ * latest payment of the same amount on that account (each payment once, same counterparty document when both have one),
+ * or else a larger payment to the same document, because a refund can be partial. Other inflows are never touched.
+ */
+export function applyBankRefunds(entries: CardEntry[]): void {
+  const payments = entries.filter((entry) => !entry.card && !entry.inflow);
+  const used = new Set<CardEntry>();
+  const refunds = entries.filter((entry) => !entry.card && entry.inflow && isOpen(entry))
+    .sort((a, b) => a.item.date.localeCompare(b.item.date));
+  for (const refund of refunds) {
+    const item = refund.item, text = plain(item.description), document = keyOf(item.document);
+    const explicit = bankRefund.test(text);
+    if (!explicit && !returnedTransfer.test(text)) continue;
+    const earlier = payments.filter((payment) => {
+      const gap = day(item.date) - day(payment.item.date);
+      return payment.item.accountId === item.accountId && gap >= 0 && gap <= bankRefundDays;
+    }).sort((a, b) => b.item.date.localeCompare(a.item.date));
+    const exact = earlier.find((payment) => {
+      const other = keyOf(payment.item.document);
+      return !used.has(payment) && cents(payment.item.amount) === cents(item.amount) && (!document || !other || document === other);
+    });
+    if (exact) used.add(exact);
+    const match = exact ?? earlier.find((payment) => document !== '' && !used.has(payment)
+      && keyOf(payment.item.document) === document && cents(payment.item.amount) > cents(item.amount));
+    if (match || explicit) deduct(refund, match);
   }
 }

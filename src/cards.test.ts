@@ -176,3 +176,39 @@ describe('card refunds', () => {
     expect(projection.months[0].total).toBe(70);
   });
 });
+
+describe('bank account refunds', () => {
+  const shop = '22222222000191';
+  const rules = { regras: [regrasHeader, [10, 'documento_contraparte', 'igual', shop, 'Compras / Outras entradas', 'Compra no cartão / Entrada', '', 'sim', ''], ...regras.slice(2)] };
+  const paid = (id: string, date: string, amount: number, document = shop) => tx(id, 'check', date, -amount, 'Pix enviado LOJA', { document });
+  const back = (id: string, date: string, amount: number, description = 'Reembolso de Pix enviado', document = shop) => tx(id, 'check', date, amount, description, { document });
+  const totals = (rows: unknown[][]) => { const { rows: list, catalog } = parse(rows, rules); return summarize(list, catalog.summary); };
+
+  it.each(['Reembolso Compra garantida', 'Reembolso de transferência enviada LOJA', 'Devolução de Pix enviado', 'Estorno de compra', 'Transferência enviada LOJA'])('deducts "%s" instead of counting income', (description) => {
+    const rows = [paid('buy', '2026-03-05', 100), back('ret', '2026-03-06', 100, description)];
+    expect(totals(rows)).toEqual({ incoming: 0, outgoing: 0, balance: 0 });
+    expect(byId(parse(rows, rules).rows, 'ret')).toMatchObject({ category: 'Compras', refund: true, review: false, source: { kind: 'refund' } });
+  });
+  it('deducts several partial refunds of one payment', () => {
+    expect(totals([paid('buy', '2026-03-05', 100), back('a', '2026-03-06', 70), back('b', '2026-03-07', 30)])).toMatchObject({ incoming: 0, outgoing: 0 });
+  });
+  it('matches by amount when the refund has no document', () => {
+    const rows = [paid('buy', '2026-03-05', 100), back('ret', '2026-03-05', 100, 'Reembolso de transferência enviada', '')];
+    expect(byId(parse(rows, rules).rows, 'ret')).toMatchObject({ category: 'Compras', refund: true });
+  });
+  it('asks for review when an explicit refund has no payment', () => {
+    expect(byId(parse([back('ret', '2026-03-06', 40, 'Reembolso Compra garantida', '')], rules).rows, 'ret')).toMatchObject({ category: 'Outros gastos', refund: true, review: true });
+  });
+  it('leaves a returned transfer without a payment, and other inflows, as income', () => {
+    const rows = [paid('buy', '2026-03-05', 100), back('late', '2026-08-06', 100, 'Transferência enviada LOJA'), back('other', '2026-03-06', 50, 'Transferência enviada OUTRA', '33333333000191'), back('pix', '2026-03-06', 100, 'Pix recebido LOJA'), back('work', '2026-03-07', 100, 'Reembolso de despesas')];
+    expect(totals(rows)).toMatchObject({ incoming: 350, outgoing: 100 });
+  });
+  it('lets an adjustment win over the refund', () => {
+    const rows = [tx('pay', 'check', '2026-03-05', 900, 'Reembolso de Pix enviado', { document: '11111111000191' }), paid('buy', '2026-03-05', 100), back('ret', '2026-03-06', 100)];
+    const ajustes = [['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em'], ['pay', 'Salário', 'Entrada', '', ''], ['ret', 'Entre minhas contas', 'Entre contas', '', '']];
+    const parsed = parse(rows, { ...rules, ajustes }).rows;
+    expect(byId(parsed, 'pay')).toMatchObject({ category: 'Salário', group: 'Entrada' });
+    expect(byId(parsed, 'pay').refund).toBeUndefined();
+    expect(byId(parsed, 'ret').refund).toBeUndefined();
+  });
+});

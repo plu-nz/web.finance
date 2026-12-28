@@ -37,7 +37,7 @@ const translations = {
     uncategorized: 'Uncategorized', spendingByCategory: 'Spending by category', categoryHint: 'Tap a category to see its transactions.', noSpending: 'No spending in this period.',
     showAll: 'Show all', showLess: 'Show less', spendingByBank: 'Spending by bank',
     // Card accounting
-    chooseCategory: 'Choose a category', sourceBillPayment: 'Card bill payment, purchases already counted', sourceBillUncovered: 'Card bill payment without imported purchases, counted as spending', sourceCardCredit: 'Card cashback or points, not counted', sourceCardReturn: 'Card refund', sourceRefund: 'Card refund, deducted from spending',
+    chooseCategory: 'Choose a category', sourceBillPayment: 'Card bill payment, purchases already counted', sourceBillUncovered: 'Card bill payment without imported purchases, counted as spending', sourceCardCredit: 'Card cashback or points, not counted', sourceCardReturn: 'Card refund', sourceRefund: 'Refund, deducted from spending',
   },
   pt: {
     title: 'Suas finanças em foco', metaDescription: 'Uma visão privada das suas finanças, com dados da sua planilha Google.', brandLabel: 'Finance da PLUNZ', personalLabel: 'FINANÇAS PESSOAIS', skipContent: 'Pular para o conteúdo', navigation: 'Navegação principal', overview: 'Visão geral', transactions: 'Transações', connected: 'Google Sheets conectado', disconnected: 'Desconectado',
@@ -73,7 +73,7 @@ const translations = {
     uncategorized: 'Sem categoria', spendingByCategory: 'Gastos por categoria', categoryHint: 'Toque em uma categoria para ver as transações.', noSpending: 'Sem gastos neste período.',
     showAll: 'Ver todas', showLess: 'Ver menos', spendingByBank: 'Gastos por banco',
     // Card accounting
-    chooseCategory: 'Escolha uma categoria', sourceBillPayment: 'Pagamento de fatura, compras já contadas', sourceBillUncovered: 'Pagamento de fatura sem compras importadas, contado como gasto', sourceCardCredit: 'Cashback ou pontos do cartão, não contado', sourceCardReturn: 'Estorno no cartão', sourceRefund: 'Estorno no cartão, descontado dos gastos',
+    chooseCategory: 'Escolha uma categoria', sourceBillPayment: 'Pagamento de fatura, compras já contadas', sourceBillUncovered: 'Pagamento de fatura sem compras importadas, contado como gasto', sourceCardCredit: 'Cashback ou pontos do cartão, não contado', sourceCardReturn: 'Estorno no cartão', sourceRefund: 'Estorno, descontado dos gastos',
   },
   es: {
     title: 'Tus finanzas, en foco', metaDescription: 'Una vista privada de tus finanzas, con datos de tu hoja de Google.', brandLabel: 'Finance de PLUNZ', personalLabel: 'FINANZAS PERSONALES', skipContent: 'Ir al contenido', navigation: 'Navegación principal', overview: 'Resumen', transactions: 'Transacciones', connected: 'Google Sheets conectado', disconnected: 'Desconectado',
@@ -109,7 +109,7 @@ const translations = {
     uncategorized: 'Sin categoría', spendingByCategory: 'Gastos por categoría', categoryHint: 'Toca una categoría para ver sus transacciones.', noSpending: 'Sin gastos en este período.',
     showAll: 'Ver todas', showLess: 'Ver menos', spendingByBank: 'Gastos por banco',
     // Card accounting
-    chooseCategory: 'Elige una categoría', sourceBillPayment: 'Pago de la tarjeta, compras ya contadas', sourceBillUncovered: 'Pago de la tarjeta sin compras importadas, contado como gasto', sourceCardCredit: 'Cashback o puntos de la tarjeta, no contado', sourceCardReturn: 'Reembolso en la tarjeta', sourceRefund: 'Reembolso en la tarjeta, descontado de los gastos',
+    chooseCategory: 'Elige una categoría', sourceBillPayment: 'Pago de la tarjeta, compras ya contadas', sourceBillUncovered: 'Pago de la tarjeta sin compras importadas, contado como gasto', sourceCardCredit: 'Cashback o puntos de la tarjeta, no contado', sourceCardReturn: 'Reembolso en la tarjeta', sourceRefund: 'Reembolso, descontado de los gastos',
   },
 } as const;
 

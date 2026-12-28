@@ -26,7 +26,7 @@ const listed = (row: Transaction, summary?: SummaryMap) => summary?.get(row.cate
 export const isIncome = (row: Transaction, summary?: SummaryMap) => row.group === 'Entrada' && listed(row, summary);
 export const isSpending = (row: Transaction, summary?: SummaryMap) => (row.group === 'Gasto' || row.group === 'Compra no cartão') && listed(row, summary);
 
-/** What a row adds to spending: negative for a card refund, zero for anything that is not spending. */
+/** What a row adds to spending: negative for a refund, zero for anything that is not spending. */
 export function spendingOf(row: Transaction, summary?: SummaryMap): number {
   if (!isSpending(row, summary)) return 0;
   return row.refund ? -Math.abs(row.amount) : Math.abs(row.amount);
