@@ -1,6 +1,5 @@
-import { buildClassifier, emptyCatalog, isInflow, type AdjustmentValues, type Catalog, type ClassSource, type Classification, type Tabs, type Tx } from './classify';
+import { buildClassifier, emptyCatalog, isInflow, type Catalog, type ClassSource, type Classification, type Tabs, type Tx } from './classify';
 import { applyCardPayments, applyRefunds, type CardEntry } from './cards';
-import { defaultNature, natureCells, natureColumn, natureHeader, parseNature, type SpendingNature } from './nature';
 import { cellText, headerNames, keyOf, plain, table } from './cells';
 import { readableColor } from './colors';
 import { parseBudgets, type Budgets } from './budgets';
@@ -36,19 +35,8 @@ export interface Transaction {
   billDue?: string;
   /** Installment `number` of `total` (`parcela` and `total_parcelas`), when the purchase is paid in installments. */
   installment?: { number: number; total: number };
-  /** Spending nature: the adjustment's, else the rule's, else the category's. Absent means undefined. */
-  nature?: SpendingNature;
-  /** The nature without the adjustment's `natureza`. */
-  autoNature?: SpendingNature;
-  ruleNature?: SpendingNature;
-  /** The nature was set by an adjustment or a rule, not inherited from the category. */
-  natureExplicit?: boolean;
-  /** Raw values of the newest `ajustes` row, carried over by the next edit. */
-  adjustment?: AdjustmentValues;
   /** A card refund: counts as negative spending. */
   refund?: boolean;
-  /** A refund that copied its nature from the purchase. */
-  natureFromPurchase?: boolean;
 }
 export interface SheetSettings {
   spreadsheetId: string;
@@ -60,7 +48,6 @@ export type SheetsErrorCode =
   | 'MISSING_TRANSACTIONS_SHEET'
   | 'MISSING_ADJUSTMENTS_SHEET'
   | 'MISSING_BUDGETS_SHEET'
-  | 'MISSING_NATURE_COLUMN'
   | 'MISSING_HEADERS'
   | 'READ'
   | 'WRITE';
@@ -81,7 +68,7 @@ export const transactionSheet = 'classificado';
 export const workbookSheets = { transactions: 'transacoes', accounts: 'contas' } as const;
 /** Optional tabs read next to the transactions, by layout. */
 const workbookTabs = ['transacoes', 'contas', 'instituicoes', 'categorias', 'regras', 'pessoas', 'empresas', 'cnae_categoria', 'ajustes', 'orcamentos'] as const;
-const workbookColumns: Record<string, string> = { transacoes: 'A:S', contas: 'A:Z', instituicoes: 'A:F', categorias: 'A:Z', regras: 'A:Z', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:Z', orcamentos: 'A:C', classificado: 'A:M' };
+const workbookColumns: Record<string, string> = { transacoes: 'A:S', contas: 'A:Z', instituicoes: 'A:F', categorias: 'A:E', regras: 'A:I', pessoas: 'A:E', empresas: 'A:F', cnae_categoria: 'A:D', ajustes: 'A:E', orcamentos: 'A:C', classificado: 'A:M' };
 export const requiredWorkbookHeaders = ['transaction_id', 'data', 'valor'] as const;
 export const adjustmentSheet = 'ajustes';
 export const budgetSheet = 'orcamentos';
@@ -160,16 +147,6 @@ export function missingHeaders(rows: unknown[][]): string[] {
   return requiredTransactionHeaders.filter((name) => !present.has(name));
 }
 
-/** Fills `nature` and `autoNature` once the final category is known. */
-function resolveNature(item: Transaction, categoryNature: (category: string) => SpendingNature | undefined): void {
-  if (item.natureFromPurchase) return;
-  const own = item.adjustment?.nature;
-  const inherited = item.ruleNature ?? categoryNature(item.category);
-  if (inherited) item.autoNature = inherited;
-  if (own ?? inherited) item.nature = own ?? inherited;
-  if (own || item.ruleNature) item.natureExplicit = true;
-}
-
 /** Maps raw sheet rows to transactions. The newest adjustment for a transaction wins. */
 export function parseTransactions(transactionRows: unknown[][], adjustmentRows: unknown[][]): Transaction[] {
   const missing = missingHeaders(transactionRows);
@@ -179,17 +156,15 @@ export function parseTransactions(transactionRows: unknown[][], adjustmentRows: 
     const id = String(adjustment.transaction_id ?? '');
     // Rows are only ever appended, so the last row for a transaction is the newest.
     // `criado_em` is not compared: older rows may hold date serials instead of ISO text.
-    if (id) changes.set(id, adjustment);
+    // A row with neither category nor group changes nothing, so it must not hide an older one.
+    if (id && (cellText(adjustment.categoria) || cellText(adjustment.grupo))) changes.set(id, adjustment);
   }
-  const natureName = adjustmentRows[0]?.[natureColumn(adjustmentRows[0])];
   return table(transactionRows).map((row) => {
     const id = String(row['Transaction ID'] ?? '');
     const change = changes.get(id);
     const date = dateCell(row.Data);
     const category = String(change?.categoria || row.Categoria || '');
-    const nature = change && natureName !== undefined ? parseNature(change[String(natureName).trim()]) : undefined;
-    const categorized = !!(change?.categoria || change?.grupo);
-    const item: Transaction = {
+    return {
       id,
       date,
       month: String(row['Mês (AAAA-MM)'] || date.slice(0, 7)),
@@ -199,12 +174,9 @@ export function parseTransactions(transactionRows: unknown[][], adjustmentRows: 
       group: String(change?.grupo || row.Grupo || ''),
       category,
       amount: Number(row['Valor com Sinal'] || 0),
-      source: categorized ? { kind: 'adjustment', detail: String(change?.motivo || '') } : { kind: 'legacy', detail: '' },
+      source: change ? { kind: 'adjustment' as const, detail: String(change.motivo || '') } : { kind: 'legacy' as const, detail: '' },
       review: !category,
     };
-    if (change) item.adjustment = { category: String(change.categoria || ''), group: String(change.grupo || ''), ...(nature ? { nature } : {}) };
-    resolveNature(item, defaultNature);
-    return item;
   }).filter((row) => row.id);
 }
 
@@ -261,7 +233,7 @@ export function parseWorkbook(tabs: Tabs): Workbook {
     const account = accounts.get(keyOf(row.account_id));
     const bank = account ? banks.get(account.connection) : undefined;
     const name = bank?.name || account?.label || '';
-    const { category, group, source, ruleNature, adjustment } = classifier.classifyWithSource(row);
+    const { category, group, source } = classifier.classifyWithSource(row);
     const item: Transaction = {
       id, date, month: date.slice(0, 7), account: name, description: cellText(row.descricao),
       type: cellText(row.operation_type), group, category, amount: toNumber(row.valor),
@@ -280,8 +252,6 @@ export function parseWorkbook(tabs: Tabs): Workbook {
     if (billDue) item.billDue = billDue;
     const number = toNumber(row.parcela), total = toNumber(row.total_parcelas);
     if (number >= 1 && total >= 2 && number <= total) item.installment = { number, total };
-    if (ruleNature) item.ruleNature = ruleNature;
-    if (adjustment) item.adjustment = adjustment;
     const inflow = isInflow(row);
     return {
       item, inflow, card: !!account?.card, connection: account?.connection ?? '',
@@ -290,10 +260,7 @@ export function parseWorkbook(tabs: Tabs): Workbook {
     };
   });
   applyCardPayments(entries, classifier.catalog);
-  for (const entry of entries) resolveNature(entry.item, classifier.categoryNature);
   applyRefunds(entries);
-  // A refund without a matching purchase took its category from the rules just now.
-  for (const { item } of entries) if (item.refund && !item.natureFromPurchase) { delete item.nature; delete item.autoNature; delete item.natureExplicit; resolveNature(item, classifier.categoryNature); }
   const result = entries.map((entry) => entry.item);
   return { rows: result, catalog: classifier.catalog, tabs, budgets: parseBudgets(tabs.orcamentos ?? []) };
 }
@@ -320,18 +287,14 @@ export async function readWorkbook(settings: SheetSettings): Promise<Workbook> {
   return layout === 'workbook' ? parseWorkbook(tabs) : parseLegacy(tabs);
 }
 
-/** 0 is A. */
-export function columnLetter(index: number): string {
-  return index < 26 ? String.fromCharCode(65 + index) : columnLetter(Math.floor(index / 26) - 1) + columnLetter(index % 26);
-}
-
-async function writeCells(settings: SheetSettings, range: string, values: string[]): Promise<void> {
-  const url = valuesUrl(settings, range);
+/** Writes the header row of `ajustes`. */
+async function writeAdjustmentHeaders(settings: SheetSettings): Promise<void> {
+  const url = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A1:E1`);
   url.searchParams.set('valueInputOption', 'RAW');
   const response = await fetch(url, {
     method: 'PUT',
     headers: { ...authorization(settings), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ values: [values] }),
+    body: JSON.stringify({ values: [[...adjustmentHeaders]] }),
     cache: 'no-store',
   });
   if (!response.ok) {
@@ -340,143 +303,48 @@ async function writeCells(settings: SheetSettings, range: string, values: string
   }
 }
 
-/** Writes the header row of `ajustes`. */
-async function writeAdjustmentHeaders(settings: SheetSettings, withNature: boolean): Promise<void> {
-  const headers: string[] = withNature ? [...adjustmentHeaders, natureHeader] : [...adjustmentHeaders];
-  await writeCells(settings, `${quoteSheet(adjustmentSheet)}!A1:${columnLetter(headers.length - 1)}1`, headers);
-}
-
-/** Row 1 of a tab, formulas included so no filled cell looks empty. Null when the tab does not exist. */
-async function headerRow(settings: SheetSettings, tab: string): Promise<unknown[] | null> {
-  const url = valuesUrl(settings, `${quoteSheet(tab)}!1:1`);
-  url.searchParams.set('valueRenderOption', 'FORMULA');
-  const response = await fetch(url, { headers: authorization(settings), cache: 'no-store' });
-  if (!response.ok) {
-    const code = await failure(response, 'WRITE');
-    if (code === 'MISSING_SHEET') return null;
-    throw new SheetsError(code);
-  }
-  const data = await response.json() as { values?: unknown[][] };
-  return data.values?.[0] ?? [];
-}
-
-/** Grows the grid of a tab when it has no column at `index`. */
-async function ensureColumn(settings: SheetSettings, tab: string, index: number): Promise<void> {
-  const url = spreadsheetUrl(settings);
-  url.searchParams.set('fields', 'sheets.properties(sheetId,title,gridProperties.columnCount)');
-  const response = await fetch(url, { headers: authorization(settings), cache: 'no-store' });
-  if (!response.ok) {
-    const code = await failure(response, 'WRITE');
-    throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
-  }
-  const data = await response.json() as { sheets?: Array<{ properties?: { sheetId?: number; title?: string; gridProperties?: { columnCount?: number } } }> };
-  const properties = data.sheets?.find((sheet) => sheet.properties?.title?.toLowerCase() === tab)?.properties;
-  const columns = properties?.gridProperties?.columnCount;
-  if (properties?.sheetId === undefined || columns === undefined || index < columns) return;
-  const grown = await fetch(spreadsheetUrl(settings, ':batchUpdate'), {
-    method: 'POST',
-    headers: { ...authorization(settings), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ requests: [{ appendDimension: { sheetId: properties.sheetId, dimension: 'COLUMNS', length: index + 1 - columns } }] }),
-    cache: 'no-store',
-  });
-  if (!grown.ok) {
-    const code = await failure(grown, 'WRITE');
-    throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
-  }
-}
-
-export type NatureTab = 'ajustes' | 'regras';
-/** Columns a tab has before `natureza`. */
-const fixedColumns: Record<NatureTab, number> = { ajustes: 5, regras: 9 };
-
-/**
- * Where `natureza` is in each tab, and which tabs still need it. A missing or empty `ajustes` needs nothing: its
- * header is written together with the first row.
- */
-export async function findNatureColumns(settings: SheetSettings, tabs: NatureTab[]): Promise<{ columns: Partial<Record<NatureTab, number>>; missing: NatureTab[] }> {
-  const columns: Partial<Record<NatureTab, number>> = {}, missing: NatureTab[] = [];
-  for (const tab of tabs) {
-    const header = await headerRow(settings, tab);
-    if (!header || (tab === 'ajustes' && !header.length)) continue;
-    const index = natureColumn(header);
-    if (index >= 0) columns[tab] = index; else missing.push(tab);
-  }
-  return { columns, missing };
-}
-
-/** Adds the `natureza` header cell after the last filled header. No other cell is written. Returns its column. */
-export async function addNatureColumn(settings: SheetSettings, tab: NatureTab): Promise<number> {
-  const header = await headerRow(settings, tab);
-  if (!header) throw new SheetsError('WRITE');
-  const existing = natureColumn(header);
-  if (existing >= 0) return existing;
-  const index = Math.max(header.length, fixedColumns[tab]);
-  await ensureColumn(settings, tab, index);
-  await writeCells(settings, `${quoteSheet(tab)}!${columnLetter(index)}1`, [natureHeader]);
-  return index;
-}
-
-export interface AdjustmentEntry { id: string; category: string; group: string; nature?: SpendingNature }
-
-/** Rows appended to `ajustes`, one per transaction. `natureAt` is the column of `natureza`. */
-export function adjustmentRows(entries: AdjustmentEntry[], natureAt = -1, now = new Date()): string[][] {
+/** Rows appended to `ajustes`: one per transaction, all with the same category and group. */
+export function adjustmentRows(transactionIds: string[], category: string, group: string, now = new Date()): string[][] {
   const stamp = now.toISOString();
-  return entries.map((entry) => {
-    const row = [entry.id, entry.category, entry.group, 'Updated in Finance', stamp];
-    if (entry.nature && natureAt >= row.length) {
-      while (row.length < natureAt) row.push('');
-      row.push(natureCells[entry.nature]);
-    }
-    return row;
-  });
+  return transactionIds.map((id) => [id, category, group, 'Updated in Finance', stamp]);
 }
 
 /**
- * Appends adjustment rows in one request and returns the column of `natureza` (-1 without it). Throws
- * `MISSING_ADJUSTMENTS_SHEET` when the tab does not exist, and `MISSING_NATURE_COLUMN` when a row has a nature and the
- * header is absent. An existing but empty tab gets its header row first, so the row is not read as the header.
+ * Appends adjustment rows in one request. Throws `MISSING_ADJUSTMENTS_SHEET` when the tab does not exist.
+ * An existing but empty tab gets its header row first, so the row is not read as the header.
  */
-export async function saveAdjustments(settings: SheetSettings, entries: AdjustmentEntry[]): Promise<number> {
-  const probe = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!1:1`);
+export async function saveAdjustments(settings: SheetSettings, transactionIds: string[], category: string, group: string): Promise<void> {
+  const probe = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A1:E1`);
   const head = await fetch(probe, { headers: authorization(settings), cache: 'no-store' });
   if (!head.ok) {
     const code = await failure(head, 'WRITE');
     throw new SheetsError(code === 'MISSING_SHEET' ? 'MISSING_ADJUSTMENTS_SHEET' : code);
   }
-  const header = ((await head.json()) as { values?: unknown[][] }).values?.[0] ?? [];
-  const needsNature = entries.some((entry) => entry.nature);
-  let natureAt = natureColumn(header);
-  if (!header.length) {
-    if (needsNature) await ensureColumn(settings, adjustmentSheet, adjustmentHeaders.length);
-    await writeAdjustmentHeaders(settings, needsNature);
-    natureAt = needsNature ? adjustmentHeaders.length : -1;
-  } else if (needsNature && natureAt < 0) throw new SheetsError('MISSING_NATURE_COLUMN');
-  const values = adjustmentRows(entries, natureAt);
-  const last = Math.max(adjustmentHeaders.length, ...values.map((row) => row.length)) - 1;
-  const url = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A:${columnLetter(last)}`, ':append');
+  const existing = await head.json() as { values?: unknown[][] };
+  if (!existing.values?.[0]?.length) await writeAdjustmentHeaders(settings);
+  const url = valuesUrl(settings, `${quoteSheet(adjustmentSheet)}!A:E`, ':append');
   url.searchParams.set('valueInputOption', 'RAW');
   url.searchParams.set('insertDataOption', 'INSERT_ROWS');
   const response = await fetch(url, {
     method: 'POST',
     headers: { ...authorization(settings), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ values }),
+    body: JSON.stringify({ values: adjustmentRows(transactionIds, category, group) }),
     cache: 'no-store',
   });
   if (!response.ok) {
     const code = await failure(response, 'WRITE');
     throw new SheetsError(code === 'MISSING_SHEET' ? 'MISSING_ADJUSTMENTS_SHEET' : code);
   }
-  return natureAt;
 }
 
 /** Appends one adjustment row. */
-export async function saveAdjustment(settings: SheetSettings, transactionId: string, category: string, group: string): Promise<void> {
-  await saveAdjustments(settings, [{ id: transactionId, category, group }]);
+export function saveAdjustment(settings: SheetSettings, transactionId: string, category: string, group: string): Promise<void> {
+  return saveAdjustments(settings, [transactionId], category, group);
 }
 
 /** Appends one row to `regras` (A:I). RAW keeps digit-only documents as text. Existing rows are never touched. */
 export async function appendRule(settings: SheetSettings, row: string[]): Promise<void> {
-  const url = valuesUrl(settings, `${quoteSheet('regras')}!A:${columnLetter(Math.max(9, row.length) - 1)}`, ':append');
+  const url = valuesUrl(settings, `${quoteSheet('regras')}!A:I`, ':append');
   url.searchParams.set('valueInputOption', 'RAW');
   url.searchParams.set('insertDataOption', 'INSERT_ROWS');
   const response = await fetch(url, {
@@ -503,7 +371,7 @@ export async function createAdjustmentsSheet(settings: SheetSettings): Promise<v
     const code = await failure(create, 'WRITE');
     throw new SheetsError(code === 'MISSING_SHEET' ? 'WRITE' : code);
   }
-  await writeAdjustmentHeaders(settings, true);
+  await writeAdjustmentHeaders(settings);
 }
 
 /** Writes the header row of `orcamentos`. */

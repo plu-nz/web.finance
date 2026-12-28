@@ -1,4 +1,4 @@
-/* Overview insights: summary cards, nature totals and bars. Dark theme tokens come from style.css. */
+/* Overview insights: summary cards and bars. Dark theme tokens come from style.css. */
 
 .kpi-phone, .kpi-desktop { display: grid; gap: 10px; margin-bottom: 13px; }
 /* Cards wrap and grow, so any number of them fills the last row. */
@@ -44,19 +44,12 @@
 .more-button { min-height: 44px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 .more-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-.nature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 9px; margin: 0; }
-.nature-grid > div { min-width: 0; padding: 10px; background: var(--surface-soft); }
-.nature-grid dt { color: var(--muted); font-size: 12px; }
-.nature-grid dd { margin: 4px 0 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.nature-grid > div:last-child { grid-column: 1 / -1; }
 
 @media (min-width: 650px) {
   .kpi-card { min-height: 128px; flex-basis: 150px; padding: 16px; }
   .kpi-grid { gap: 12px; }
   .kpi-card strong { font-size: 20px; }
   .insights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nature-card { grid-column: 1 / -1; }
-  .nature-grid > div:last-child { grid-column: auto; }
 }
 @media (max-width: 649px) {
   .bar-name { font-size: 14px; }

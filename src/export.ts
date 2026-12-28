@@ -7,13 +7,13 @@ export function csvCell(value: string | number): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-export interface CsvLabels { headers: [string, string, string, string, string, string, string, string, string, string]; source: (row: Transaction) => string; nature: (row: Transaction) => string }
+export interface CsvLabels { headers: [string, string, string, string, string, string, string, string, string]; source: (row: Transaction) => string }
 
-/** CSV text (CRLF lines, UTF-8 BOM for Excel): date, description, merchant, bank, account, amount, category, group, nature, source. */
+/** CSV text (CRLF lines, UTF-8 BOM for Excel): date, description, merchant, bank, account, amount, category, group, source. */
 export function toCsv(rows: Transaction[], labels: CsvLabels): string {
   const lines = [labels.headers.map(csvCell), ...rows.map((row) => [
     csvCell(row.date), csvCell(row.description), csvCell(row.merchant ?? ''), csvCell(row.account), csvCell(row.accountLabel ?? ''), csvCell(row.amount),
-    csvCell(row.category), csvCell(row.group), csvCell(labels.nature(row)), csvCell(labels.source(row)),
+    csvCell(row.category), csvCell(row.group), csvCell(labels.source(row)),
   ])];
   return `\ufeff${lines.map((line) => line.join(',')).join('\r\n')}\r\n`;
 }

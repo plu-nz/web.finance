@@ -25,7 +25,7 @@ export function TransactionList(props: { store: FinanceStore }) {
           <button type="button" class="tx-row" data-tx-id={row.id} {...(s().selecting() ? { role: 'checkbox', 'aria-checked': s().selected().has(row.id) ? 'true' : 'false', 'aria-label': `${s().t('selectRow')}: ${row.description}` } : { 'aria-haspopup': 'dialog' })} onClick={() => s().selecting() ? s().toggleSelected(row.id) : edit(row.id)}>
             <strong class="tx-row-title"><Show when={s().selecting()}><span class="tx-check" data-checked={s().selected().has(row.id)} aria-hidden="true" /></Show>{row.description || '—'}</strong>
             <span class={`tx-row-amount amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}>{row.amount >= 0 ? '+' : '−'} {s().number(Math.abs(row.amount))}</span>
-            <span class="tx-row-meta"><BankName name={row.account} color={row.color} />{row.accountLabel ? ` · ${row.accountLabel}` : ''} · {s().drafts()[row.id]?.category ?? row.category}<Show when={s().natureText(row)}> · {s().natureText(row)}</Show><Show when={row.review}> · <em class="review-tag">{s().t('reviewBadge')}</em></Show></span>
+            <span class="tx-row-meta"><BankName name={row.account} color={row.color} />{row.accountLabel ? ` · ${row.accountLabel}` : ''} · {s().drafts()[row.id]?.category ?? row.category}<Show when={row.review}> · <em class="review-tag">{s().t('reviewBadge')}</em></Show></span>
             <Show when={s().drafts()[row.id]}><span class="tx-row-pending"><i aria-hidden="true" />{s().t('pending')}</span></Show>
           </button>
         </li>}</For>

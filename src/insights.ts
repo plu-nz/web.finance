@@ -1,5 +1,5 @@
 import { inRange, type Range } from './period';
-import { isIncome, isSpending, natureOf, spendingOf, type SummaryMap } from './transactions';
+import { isIncome, isSpending, spendingOf, type SummaryMap } from './transactions';
 import type { Transaction } from './sheets';
 
 /** Pure calculations behind the Overview insights. Nothing here reads the DOM, the locale or the store. */
@@ -126,16 +126,4 @@ export function spendingByBank(rows: Transaction[], summary?: SummaryMap): BankR
     const detailed = accounts.length > 1 || !!accounts[0]?.label;
     return { bank, amount: cents(item.amount), share: total ? Math.max(0, item.amount) / total : 0, color: item.color, accounts: detailed ? accounts : [] };
   });
-}
-
-export interface NatureTotals { income: number; fixed: number; variable: number; undefined: number; fixedShare: number | null }
-/** Income and spending by nature. The three spending amounts add up to the expense total. */
-export function natureTotals(rows: Transaction[], summary?: SummaryMap): NatureTotals {
-  const sums = { income: 0, fixed: 0, variable: 0, undefined: 0 };
-  for (const row of rows) {
-    const nature = natureOf(row, summary);
-    if (nature) sums[nature] += nature === 'income' ? abs(row) : spendingOf(row, summary);
-  }
-  const income = cents(sums.income), fixed = cents(sums.fixed);
-  return { income, fixed, variable: cents(sums.variable), undefined: cents(sums.undefined), fixedShare: income > 0 ? Math.max(0, fixed) / income : null };
 }

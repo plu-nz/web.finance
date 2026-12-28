@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tabs } from './classify';
-import { categoryBreakdown, flowTotals, natureTotals, spendingByBank } from './insights';
+import { categoryBreakdown, flowTotals, spendingByBank } from './insights';
 import { projectInstallments } from './installments';
 import { detectRecurring } from './recurring';
 import { withAdjustments, withRule } from './rules';
@@ -13,8 +13,8 @@ interface Over { type?: string; document?: string; mcc?: number; installment?: [
 const tx = (id: string, account: string, date: string, amount: number, description: string, over: Over = {}) =>
   [id, account, date, amount, amount < 0 ? 'OUTFLOW' : 'INFLOW', description, over.type ?? 'PIX', over.document ?? '', over.mcc ?? '', over.installment?.[0] ?? '', over.installment?.[1] ?? '', over.merchant ?? ''];
 const contas = [['account_id', 'connection_id', 'apelido', 'tipo'], ['card', 'bank1', 'Card', 'Cartão'], ['check', 'bank1', 'Checking', 'corrente'], ['card2', 'bank2', 'Other card', 'cartao'], ['check3', 'bank3', 'Lonely', 'corrente']];
-const categorias = [['categoria', 'grupo', 'conta_no_resumo', 'ordem', 'obs', 'natureza'],
-  ['Compras', 'Compra no cartão', 'sim', 1, '', 'variável'], ['Casa e contas', 'Gasto', 'sim', 2, '', 'fixo'], ['Fatura de cartão', 'Gasto', 'sim', 3, '', ''],
+const categorias = [['categoria', 'grupo', 'conta_no_resumo', 'ordem', 'obs'],
+  ['Compras', 'Compra no cartão', 'sim', 1, ''], ['Casa e contas', 'Gasto', 'sim', 2, ''], ['Fatura de cartão', 'Gasto', 'sim', 3, ''],
   ['Entre minhas contas', 'Entre contas', 'não', 4, ''], ['Outros gastos', 'Gasto', 'sim', 5, ''], ['Outras entradas', 'Entrada', 'sim', 6, ''], ['Salário', 'Entrada', 'sim', 7, '']];
 const regrasHeader = ['prioridade', 'campo', 'operador', 'valor', 'categoria', 'grupo', 'tipo', 'ativa', 'obs'];
 const regras = [regrasHeader,
@@ -60,15 +60,14 @@ describe('card bill payments', () => {
     expect(byId(parsed, 'far')).toMatchObject({ category: 'Fatura de cartão', group: 'Gasto', review: false });
     expect(spent(rows)).toBe(80);
   });
-  it('counts a payment whose purchases are not in the workbook, with an undefined nature', () => {
+  it('counts a payment whose purchases are not in the workbook', () => {
     for (const rows of [
       [tx('out', 'check3', '2026-03-20', -80, 'Pagamento de fatura')],
       [tx('old', 'card', '2026-01-01', -5, 'x'), tx('out', 'check', '2026-03-20', -80, 'Pagamento de fatura')],
     ]) {
       const { rows: parsed, catalog } = parse(rows);
       expect(byId(parsed, 'out')).toMatchObject({ category: 'Fatura de cartão', group: 'Gasto', source: { kind: 'billUncovered' } });
-      expect(byId(parsed, 'out').nature).toBeUndefined();
-      expect(natureTotals(parsed, catalog.summary).undefined).toBeGreaterThanOrEqual(80);
+      expect(summarize(parsed, catalog.summary).outgoing).toBeGreaterThanOrEqual(80);
     }
   });
   it('never treats a company name or a checking inflow as a payment', () => {
@@ -84,11 +83,11 @@ describe('card bill payments', () => {
   it('lets an explicit adjustment win', () => {
     const header = ['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em'];
     const rows = parse([purchase, tx('out', 'check', '2026-03-20', -100, 'Pagamento de fatura')], { ajustes: [header, ['out', 'Casa e contas', 'Gasto', '', '']] }).rows;
-    expect(byId(rows, 'out')).toMatchObject({ category: 'Casa e contas', group: 'Gasto', source: { kind: 'adjustment' }, nature: 'fixed' });
+    expect(byId(rows, 'out')).toMatchObject({ category: 'Casa e contas', group: 'Gasto', source: { kind: 'adjustment' } });
   });
   it('reclassifies after a rule or an adjustment is saved', () => {
     const source = tabs([purchase, tx('out', 'check', '2026-03-20', -100, 'Pagamento de fatura')]);
-    const adjusted = withAdjustments(source, adjustmentRows([{ id: 'out', category: 'Casa e contas', group: 'Gasto' }]));
+    const adjusted = withAdjustments(source, adjustmentRows(['out'], 'Casa e contas', 'Gasto'));
     expect(byId(parseWorkbook(adjusted).rows, 'out').group).toBe('Gasto');
     const ruled = withRule(source, ['1', 'descricao', 'igual', 'MERCADO X', 'Casa e contas', 'Gasto', '', 'sim', '']);
     expect(byId(parseWorkbook(ruled).rows, 'buy').category).toBe('Casa e contas');
@@ -97,12 +96,12 @@ describe('card bill payments', () => {
 });
 
 describe('card refunds', () => {
-  const header = ['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em', 'natureza'];
+  const header = ['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em'];
   const refund = (id: string, date: string, amount: number, description = 'ESTORNO', over: Over = {}) => tx(id, 'card', date, amount, description, over);
-  it('copies category, group and nature from an exact match and deducts it', () => {
+  it('copies category and group from an exact match and deducts it', () => {
     const rows = [purchase, refund('back', '2026-03-10', 100)];
     const parsed = parse(rows).rows;
-    expect(byId(parsed, 'back')).toMatchObject({ category: 'Compras', group: 'Compra no cartão', nature: 'variable', refund: true, review: false, amount: 100, source: { kind: 'refund' } });
+    expect(byId(parsed, 'back')).toMatchObject({ category: 'Compras', group: 'Compra no cartão', refund: true, review: false, amount: 100, source: { kind: 'refund' } });
     expect(spent(rows)).toBe(0);
     expect(flowTotals(parsed).incoming).toBe(0);
   });
@@ -142,13 +141,13 @@ describe('card refunds', () => {
     expect(monthlySeries(rows, 8, catalog.summary).map((month) => month.expense)).toEqual([100, -90]);
     expect(summarize(rows, catalog.summary).outgoing).toBe(10);
   });
-  it('follows the adjusted category of the purchase, and its nature', () => {
-    const parsed = parse([purchase, refund('back', '2026-03-10', 100)], { ajustes: [header, ['buy', 'Casa e contas', 'Gasto', '', '', 'variável']] }).rows;
-    expect(byId(parsed, 'back')).toMatchObject({ category: 'Casa e contas', group: 'Gasto', nature: 'variable' });
+  it('follows the adjusted category of the purchase', () => {
+    const parsed = parse([purchase, refund('back', '2026-03-10', 100)], { ajustes: [header, ['buy', 'Casa e contas', 'Gasto', '', '']] }).rows;
+    expect(byId(parsed, 'back')).toMatchObject({ category: 'Casa e contas', group: 'Gasto' });
   });
   it('lets the refund have its own adjustment', () => {
-    const parsed = parse([purchase, refund('back', '2026-03-10', 100)], { ajustes: [header, ['back', 'Casa e contas', 'Gasto', '', '', '']] }).rows;
-    expect(byId(parsed, 'back')).toMatchObject({ category: 'Casa e contas', refund: true, nature: 'variable', source: { kind: 'adjustment' } });
+    const parsed = parse([purchase, refund('back', '2026-03-10', 100)], { ajustes: [header, ['back', 'Casa e contas', 'Gasto', '', '']] }).rows;
+    expect(byId(parsed, 'back')).toMatchObject({ category: 'Casa e contas', refund: true, source: { kind: 'adjustment' } });
   });
   it.each(['CASHBACK', 'Resgate de pontos'])('keeps "%s" out of income and spending', (description) => {
     const rows = [purchase, refund('cash', '2026-03-10', 100, description)];
@@ -161,8 +160,7 @@ describe('card refunds', () => {
     const { rows, catalog } = parse([purchase, tx('home', 'check', '2026-03-06', -40, 'conta'), refund('back', '2026-03-10', 30)]);
     const total = summarize(rows, catalog.summary).outgoing;
     expect(total).toBe(110);
-    const natures = natureTotals(rows, catalog.summary);
-    expect(natures.fixed + natures.variable + natures.undefined).toBe(total);
+    expect(flowTotals(rows, catalog.summary).outgoing).toBe(total);
     expect(categoryBreakdown(rows, null, catalog.summary).reduce((sum, item) => sum + item.amount, 0)).toBe(total);
     expect(spendingByBank(rows, catalog.summary).reduce((sum, item) => sum + item.amount, 0)).toBe(total);
     expect(monthlySeries(rows, 8, catalog.summary)[0].expense).toBe(total);

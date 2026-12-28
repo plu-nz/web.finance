@@ -85,7 +85,7 @@ describe('created rules', () => {
   });
   it('reclassifies similar rows once the rule and adjustment are added locally', () => {
     const row = buildRuleRow(nextRulePriority(regras), { field: 'descricao', value: 'Padaria Sol' }, 'Mercado', 'Compra no cartão', '2026-12-21');
-    const next = parseWorkbook(withAdjustments(withRule(tabs, row), adjustmentRows([{ id: 't5', category: 'Mercado', group: 'Compra no cartão' }])));
+    const next = parseWorkbook(withAdjustments(withRule(tabs, row), adjustmentRows(['t5'], 'Mercado', 'Compra no cartão')));
     expect(byId(next.rows, 't7')).toMatchObject({ category: 'Mercado', review: false, source: { kind: 'rule' } });
     expect(byId(next.rows, 't5')).toMatchObject({ category: 'Mercado', review: false, source: { kind: 'adjustment' } });
     expect(byId(next.rows, 't6').category).toBe('Lazer'); // its own adjustment still wins
@@ -133,7 +133,7 @@ describe('writes', () => {
   const settings = { spreadsheetId: 's', accessToken: 'tok' };
   it('appends N adjustments in one request', async () => {
     const calls = stub({ values: [['transaction_id']] }, {});
-    await saveAdjustments(settings, ['a', 'b', 'c'].map((id) => ({ id, category: 'Mercado', group: 'Gasto' })));
+    await saveAdjustments(settings, ['a', 'b', 'c'], 'Mercado', 'Gasto');
     expect(calls).toHaveLength(2);
     const body = JSON.parse(String(calls[1][1]?.body)).values as string[][];
     expect(body.map((row) => row.slice(0, 3))).toEqual([['a', 'Mercado', 'Gasto'], ['b', 'Mercado', 'Gasto'], ['c', 'Mercado', 'Gasto']]);
@@ -160,11 +160,11 @@ describe('csv', () => {
     expect(csvCell('=A,B')).toBe(`"'=A,B"`);
     expect(csvCell(-10.5)).toBe('-10.5');
   });
-  it('writes the ten columns', () => {
+  it('writes the eight columns', () => {
     const rows = parseWorkbook(tabs).rows.filter((row) => row.id === 't1');
-    const csv = toCsv(rows, { headers: ['Date', 'Description', 'Merchant', 'Bank', 'Account', 'Amount', 'Category', 'Group', 'Nature', 'Source'], source: (row) => row.source?.detail ?? '', nature: (row) => row.nature ?? '' });
-    expect(csv.startsWith('\ufeffDate,Description,Merchant,Bank,Account,Amount,Category,Group,Nature,Source\r\n')).toBe(true);
-    expect(csv.split('\r\n')[1]).toBe(`${rows[0].date},Item t1,,Conta,,-10,Alimentação,Compra no cartão,variable,#10 mcc igual 5411`);
+    const csv = toCsv(rows, { headers: ['Date', 'Description', 'Merchant', 'Bank', 'Account', 'Amount', 'Category', 'Group', 'Source'], source: (row) => row.source?.detail ?? '' });
+    expect(csv.startsWith('\ufeffDate,Description,Merchant,Bank,Account,Amount,Category,Group,Source\r\n')).toBe(true);
+    expect(csv.split('\r\n')[1]).toBe(`${rows[0].date},Item t1,,Conta,,-10,Alimentação,Compra no cartão,#10 mcc igual 5411`);
   });
 });
 

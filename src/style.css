@@ -94,7 +94,7 @@ button, input, select { font: inherit; }
 .filters .plz-field__label { font-size: 10px; }
 .filters .plz-field__input { min-height: 40px; font-size: 11px; }
 .table-scroll { overflow: auto; margin: 0 -12px; padding: 0 12px; overscroll-behavior-inline: contain; }
-table { width: 100%; min-width: 900px; border-collapse: collapse; white-space: nowrap; }
+table { width: 100%; min-width: 780px; border-collapse: collapse; white-space: nowrap; }
 th { padding: 9px 7px; border-bottom: 1px solid var(--border); color: var(--quiet); font-size: 9px; font-weight: 650; letter-spacing: .65px; text-align: left; text-transform: uppercase; }
 td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); font-size: 10px; }
 .description-cell { min-width: 145px; }
@@ -105,9 +105,7 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .amount-cell { font-variant-numeric: tabular-nums; font-weight: 600; }
 .table-input { width: 112px; min-height: 37px; padding: 0 7px; border: 1px solid var(--border); border-radius: 0; background: var(--bg); color: var(--text); font-size: 10px; }
 .group-select { width: 120px; }
-.group-select.nature-select { width: 150px; }
 .category-select { display: block; width: 140px; }
-.nature-text { color: var(--muted); font-size: 11px; }
 .table-input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .empty-row,.more-row { padding: 24px 12px; color: var(--muted); text-align: center; white-space: normal; }
 .more-row { padding: 12px; color: var(--quiet); font-size: 10px; }

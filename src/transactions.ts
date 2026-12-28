@@ -1,6 +1,4 @@
 import { defaultPreset, inRange, presetRange, type Preset } from './period';
-import type { Draft } from './edits';
-import type { Nature } from './nature';
 import type { Transaction } from './sheets';
 
 export type GroupKey = 'groupExpense' | 'groupCard' | 'groupIncome' | 'groupTransfer' | 'groupInvestment' | 'groupReserve';
@@ -11,11 +9,11 @@ export const groups: Array<{ value: string; label: GroupKey }> = [
   { value: 'Investimento', label: 'groupInvestment' }, { value: 'Reserva', label: 'groupReserve' },
 ];
 
-export type { Draft };
+export interface Draft { category: string; group: string }
 /** `accounts` is the selected banks; empty means all banks. `preset` is '' while the From/To dates are a custom range. An empty `from` or `to` leaves that side open. */
-export interface Filters { query: string; category: string; accounts: string[]; preset: Preset | ''; from: string; to: string; nature: Nature | '' }
+export interface Filters { query: string; category: string; accounts: string[]; preset: Preset | ''; from: string; to: string }
 /** No restriction at all; the app starts from `defaultFilters` instead. */
-export const emptyFilters: Filters = { query: '', category: '', accounts: [], preset: 'all', from: '', to: '', nature: '' };
+export const emptyFilters: Filters = { query: '', category: '', accounts: [], preset: 'all', from: '', to: '' };
 export function defaultFilters(today: Date): Filters { return { ...emptyFilters, preset: defaultPreset, ...presetRange(defaultPreset, today) }; }
 const customRange = (filters: Filters) => filters.preset === '' && (filters.from !== '' || filters.to !== '');
 
@@ -33,23 +31,17 @@ export function spendingOf(row: Transaction, summary?: SummaryMap): number {
   if (!isSpending(row, summary)) return 0;
   return row.refund ? -Math.abs(row.amount) : Math.abs(row.amount);
 }
-/** Income is derived; only spending is fixed, variable or undefined; other rows have no nature. */
-export function natureOf(row: Transaction, summary?: SummaryMap): Nature | null {
-  if (isIncome(row, summary)) return 'income';
-  return isSpending(row, summary) ? row.nature ?? 'undefined' : null;
-}
-export function filterTransactions(rows: Transaction[], filters: Filters, locale: string, summary?: SummaryMap): Transaction[] {
+export function filterTransactions(rows: Transaction[], filters: Filters, locale: string): Transaction[] {
   const term = filters.query.trim().toLocaleLowerCase(locale);
   return rows.filter((row) => inRange(row.date, filters.from, filters.to)
     && (!filters.category || row.category === filters.category)
-    && (!filters.nature || natureOf(row, summary) === filters.nature)
     && (filters.accounts.length === 0 || filters.accounts.includes(row.account))
     && (!term || `${row.description} ${row.account}`.toLocaleLowerCase(locale).includes(term)));
 }
 
 /** Filters behind the filter sheet that narrow the list: category, bank and a custom range (presets show in the pill row). */
 export function activeFilterCount(filters: Filters): number {
-  return (filters.category ? 1 : 0) + (filters.nature ? 1 : 0) + (filters.accounts.length ? 1 : 0) + (customRange(filters) ? 1 : 0);
+  return (filters.category ? 1 : 0) + (filters.accounts.length ? 1 : 0) + (customRange(filters) ? 1 : 0);
 }
 
 export function summarize(rows: Transaction[], summary?: SummaryMap): { incoming: number; outgoing: number; balance: number } {

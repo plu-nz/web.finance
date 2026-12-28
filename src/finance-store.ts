@@ -1,15 +1,14 @@
 import { createEffect, createMemo, createSignal, onSettled } from 'solid-js';
 import type { useLocale } from './locale';
 import { clearSession, restoreSession, saveSession } from './session';
-import { SheetsError, addNatureColumn, adjustmentRows, appendRule, createAdjustmentsSheet, findNatureColumns, parseWorkbook, readWorkbook, saveAdjustments, type AdjustmentEntry, type NatureTab, type SheetSettings, type Transaction } from './sheets';
-import { fixedSuggestions, groupForCategory, planBatch, planEdit, type BatchEdit } from './edits';
-import { defaultNature, type Nature, type SpendingNature } from './nature';
+import { SheetsError, adjustmentRows, appendRule, createAdjustmentsSheet, parseWorkbook, readWorkbook, saveAdjustments, type SheetSettings, type Transaction } from './sheets';
+import { groupForCategory } from './edits';
 import { emptyCatalog, type Catalog, type SourceKind, type Tabs } from './classify';
-import { buildRuleRow, canCreateRules, isoDay, nextRulePriority, sharedRuleChoice, withAdjustments, withNatureHeader, withRule, type RuleChoice } from './rules';
+import { buildRuleRow, canCreateRules, isoDay, nextRulePriority, sharedRuleChoice, withAdjustments, withRule, type RuleChoice } from './rules';
 import { needsReview, reviewCount as countReview } from './review';
 import { downloadText, toCsv } from './export';
 import { presetRange, type Preset } from './period';
-import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, isIncome, isSpending, monthlySeries, natureOf, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
+import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
 import { createBudgets } from './budgets-store';
 import { createInsights } from './insights-store';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
@@ -17,7 +16,6 @@ import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTi
 export interface TokenState { value: string; expiresAt: number }
 export interface SpreadsheetSelection { id: string; name: string }
 export type NoticeKind = 'error' | 'success' | 'info';
-export type ConfirmRequest = { kind: 'create' } | { kind: 'nature'; tabs: NatureTab[] };
 /** Phone destinations. The desktop layout shows overview and transactions together. */
 export type Tab = 'overview' | 'transactions' | 'planning' | 'settings';
 
@@ -71,7 +69,6 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const [narrow, setNarrow] = createSignal(window.matchMedia(narrowQuery).matches);
   const [tab, setTab] = createSignal<Tab>('overview');
   const [confirmOpen, setConfirmOpen] = createSignal(false);
-  const [confirmRequest, setConfirmRequest] = createSignal<ConfirmRequest>({ kind: 'create' });
   const [visible, setVisible] = createSignal(pageSize);
   // Classification: raw workbook cells (to reclassify locally), the review filter and the batch selection.
   const [tabs, setTabs] = createSignal<Tabs | null>(null);
@@ -86,14 +83,14 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const settings = () => token() && spreadsheet() ? { spreadsheetId: spreadsheet()!.id, accessToken: token()!.value } : null;
   const accounts = createMemo(() => distinct(transactions(), 'account'));
   const categories = createMemo(() => distinct(transactions(), 'category'));
-  const filtered = createMemo(() => filterTransactions(transactions(), filters(), locale(), catalog().summary));
+  const filtered = createMemo(() => filterTransactions(transactions(), filters(), locale()));
   const colors = createMemo(() => bankColors(transactions()));
   /** Category suggestions: the workbook's `categorias` when present, otherwise the categories in use. */
   const categorySuggestions = createMemo(() => catalog().categories.length ? catalog().categories : categories());
   const groupOptions = (current: string) => groupChoices(catalog().groups, current);
   const totals = createMemo(() => summarize(filtered(), catalog().summary));
   // The chart shows months, so it ignores the period but keeps the other filters.
-  const chart = createMemo(() => monthlySeries(filterTransactions(transactions(), { ...filters(), from: '', to: '' }, locale(), catalog().summary), 8, catalog().summary));
+  const chart = createMemo(() => monthlySeries(filterTransactions(transactions(), { ...filters(), from: '', to: '' }, locale()), 8, catalog().summary));
   // Rows the transactions list shows: the filters, narrowed to the ones still to review when that toggle is on.
   const visibleRows = createMemo(() => reviewOnly() ? filtered().filter(needsReview) : filtered());
   const page = createMemo(() => paginate(visibleRows(), visible()));
@@ -110,7 +107,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   const day = (value: string) => formatDay(locale(), value);
   const monthName = (value: string) => formatMonth(locale(), value);
 
-  function setFilter(key: 'query' | 'category' | 'nature', value: string) { setFilters((current) => ({ ...current, [key]: value })); }
+  function setFilter(key: 'query' | 'category', value: string) { setFilters((current) => ({ ...current, [key]: value })); }
   /** Selects the banks to show; an empty list is all banks. */
   function setAccounts(accounts: string[]) { setFilters((current) => ({ ...current, accounts })); }
   function toggleAccount(account: string) {
@@ -124,9 +121,9 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
       return next.from || next.to ? { ...next, preset: '' as const } : { ...next, preset: 'all' as const };
     });
   }
-  /** Clears category, nature, bank and a custom range. Presets are chosen in the pill row and stay. */
+  /** Clears category, bank and a custom range. Presets are chosen in the pill row and stay. */
   function clearFilters() {
-    setFilters((current) => ({ ...current, category: '', nature: '', accounts: [], ...(current.preset === '' ? { preset: 'all' as const, from: '', to: '' } : {}) }));
+    setFilters((current) => ({ ...current, category: '', accounts: [], ...(current.preset === '' ? { preset: 'all' as const, from: '', to: '' } : {}) }));
   }
   /** The active period as text, for example "22 Nov 2026 – 21 Dec 2026". */
   const periodText = () => {
@@ -307,8 +304,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     showNotice(t('forgottenNotice'), 'info');
   }
 
-  function askConfirm(request: ConfirmRequest): Promise<boolean> {
-    setConfirmRequest(request);
+  function askCreateSheet(): Promise<boolean> {
     return new Promise((resolve) => { confirmResolve = resolve; setConfirmOpen(true); });
   }
   /** Called by the confirm dialog when it closes, whatever the reason. */
@@ -327,86 +323,43 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     });
   }
 
-  // Nature: what the editors show for a row's draft.
-  const draftRow = (row: Transaction): Transaction => ({ ...row, ...draftFor(row), nature: row.nature });
-  const draftIsSpending = (row: Transaction) => isSpending(draftRow(row), catalog().summary);
-  const draftIsIncome = (row: Transaction) => isIncome(draftRow(row), catalog().summary);
-  /** The explicit nature being edited, or '' for automatic. */
-  const draftNature = (row: Transaction) => draftFor(row).nature ?? row.adjustment?.nature ?? '';
-  const natureKeys = { income: 'natureIncome', fixed: 'natureFixed', variable: 'natureVariable', undefined: 'natureUndefined' } as const satisfies Record<Nature, Parameters<typeof t>[0]>;
-  const natureLabel = (nature: Nature) => t(natureKeys[nature]);
-  /** Localized nature of a saved row, empty for rows that are neither income nor spending. */
-  const natureText = (row: Transaction) => { const nature = natureOf(row, catalog().summary); return nature ? natureLabel(nature) : ''; };
-  /** "Automatic", with what it resolves to while the category is unchanged. */
-  const automaticText = (row: Transaction) => draftFor(row).category === row.category ? `${t('natureAuto')} (${natureLabel(row.autoNature ?? 'undefined')})` : t('natureAuto');
-  const suggestedFixed = createMemo(() => fixedSuggestions(transactions(), new Date(), catalog().summary));
-  const suggestsFixed = (row: Transaction) => suggestedFixed().has(row.id) && draftNature(row) !== 'fixed' && draftIsSpending(row);
-
   function discardDraft(row: Transaction) {
     setDrafts((current) => { const next = { ...current }; delete next[row.id]; return next; });
   }
 
   /**
    * Appends the adjustments (and an optional rule) and returns the outcome. Keeps the create-on-first-save flow for
-   * the `ajustes` tab, and asks before adding a `natureza` header that a nature needs. A rule that fails after the
-   * adjustments were written is reported in `ruleError`, not thrown.
+   * the `ajustes` tab. A rule that fails after the adjustments were written is reported in `ruleError`, not thrown.
    */
-  async function commit(entries: AdjustmentEntry[], rule?: { choice: RuleChoice; category: string; group: string; nature?: SpendingNature }): Promise<{ status: 'saved' | 'created' | 'declined' | 'declinedNature'; ruleRow?: string[]; ruleError?: unknown }> {
-    let created = false, natureAt = -1;
-    const newRule = rule && rulesEnabled() ? rule : undefined;
-    const needed: NatureTab[] = [];
-    if (entries.some((entry) => entry.nature)) needed.push('ajustes');
-    if (newRule?.nature) needed.push('regras');
-    let columns: Partial<Record<NatureTab, number>> = {};
-    if (needed.length) {
-      const found = await authed((current) => findNatureColumns(current, needed));
-      columns = found.columns;
-      if (found.missing.length) {
-        if (!(await askConfirm({ kind: 'nature', tabs: found.missing }))) return { status: 'declinedNature' };
-        for (const name of found.missing) columns[name] = await authed((current) => addNatureColumn(current, name));
-      }
-    }
+  async function commit(ids: string[], category: string, group: string, rule?: RuleChoice): Promise<{ status: 'saved' | 'created' | 'declined'; ruleRow?: string[]; ruleError?: unknown }> {
+    let created = false;
     try {
-      natureAt = await authed((current) => saveAdjustments(current, entries));
+      await authed((current) => saveAdjustments(current, ids, category, group));
     } catch (error) {
       if (!(error instanceof SheetsError) || error.code !== 'MISSING_ADJUSTMENTS_SHEET') throw error;
-      if (!(await askConfirm({ kind: 'create' }))) return { status: 'declined' };
-      natureAt = await authed(async (current) => { await createAdjustmentsSheet(current); return saveAdjustments(current, entries); });
+      if (!(await askCreateSheet())) return { status: 'declined' };
+      await authed(async (current) => { await createAdjustmentsSheet(current); await saveAdjustments(current, ids, category, group); });
       created = true;
     }
     let ruleRow: string[] | undefined, ruleError: unknown;
-    if (newRule) {
-      const row = buildRuleRow(nextRulePriority(tabs()?.regras), newRule.choice, newRule.category, newRule.group, isoDay(), newRule.nature, columns.regras);
+    if (rule && rulesEnabled()) {
+      const row = buildRuleRow(nextRulePriority(tabs()?.regras), rule, category, group, isoDay());
       try { await authed((current) => appendRule(current, row)); ruleRow = row; } catch (error) { ruleError = error; }
     }
-    applyLocally(entries, natureAt, ruleRow, columns.regras);
+    applyLocally(ids, category, group, ruleRow);
     return { status: created ? 'created' : 'saved', ruleRow, ruleError };
   }
   /** Reclassifies every row with the new adjustments and rule, so similar rows update without reading the sheet again. */
-  function applyLocally(entries: AdjustmentEntry[], natureAt: number, ruleRow?: string[], ruleNatureAt?: number) {
+  function applyLocally(ids: string[], category: string, group: string, ruleRow?: string[]) {
     const current = tabs();
     if (current?.transacoes) {
-      let next = natureAt >= 0 ? withNatureHeader(current, 'ajustes', natureAt) : current;
-      if (ruleNatureAt !== undefined) next = withNatureHeader(next, 'regras', ruleNatureAt);
-      if (ruleRow) next = withRule(next, ruleRow);
-      next = withAdjustments(next, adjustmentRows(entries, natureAt));
+      const next = withAdjustments(ruleRow ? withRule(current, ruleRow) : current, adjustmentRows(ids, category, group));
       setTabs(next);
       setTransactions(parseWorkbook(next).rows.sort((a, b) => b.date.localeCompare(a.date)));
-      return;
+    } else {
+      const set = new Set(ids);
+      setTransactions((rows) => rows.map((item) => set.has(item.id) ? { ...item, category, group, review: false, source: { kind: 'adjustment' as const, detail: '' } } : item));
     }
-    const byId = new Map(entries.map((entry) => [entry.id, entry]));
-    setTransactions((rows) => rows.map((item) => {
-      const entry = byId.get(item.id);
-      if (!entry) return item;
-      const { id, ...values } = entry;
-      const categorized = !!(entry.category || entry.group);
-      const category = entry.category || item.category;
-      const autoNature = defaultNature(category);
-      return {
-        ...item, category, group: entry.group || item.group, adjustment: values, autoNature, nature: entry.nature ?? autoNature, natureExplicit: !!entry.nature,
-        ...(categorized ? { review: false, source: { kind: 'adjustment' as const, detail: '' } } : {}),
-      };
-    }));
   }
   function reportCommit(result: Awaited<ReturnType<typeof commit>>, plain: string) {
     if (result.ruleError) {
@@ -421,26 +374,18 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   /** Saves a row's draft as an adjustment, with an optional rule. Resolves true when it was written. */
   async function save(row: Transaction, options: { rule?: RuleChoice } = {}): Promise<boolean> {
     const draft = draftFor(row);
-    const { entry, natureOnly } = planEdit(row, draft, catalog().summary);
     const category = draft.category.trim();
-    if (!natureOnly && !category) { showNotice(t('categoryRequired'), 'error'); return false; }
+    if (!category) { showNotice(t('categoryRequired'), 'error'); return false; }
     if (!settings()) { authExpired(); return false; }
-    // Asking for a rule confirms the shown category, even when only the nature changed.
-    const rule = options.rule && category ? { choice: options.rule, category, group: draft.group, nature: entry.nature } : undefined;
     setSavingId(row.id);
     try {
-      const result = await commit([entry], rule);
-      if (declined(result.status)) return false;
+      const result = await commit([row.id], category, draft.group, options.rule);
+      if (result.status === 'declined') { showNotice(t('createDeclined'), 'info'); return false; }
       setDrafts((current) => { const next = { ...current }; delete next[row.id]; return next; });
       reportCommit(result, t('saved'));
       return !result.ruleError;
     } catch (error) { reportSheetError(error, 'saveError'); return false; }
     finally { setSavingId(''); }
-  }
-  function declined(status: Awaited<ReturnType<typeof commit>>['status']): boolean {
-    if (status !== 'declined' && status !== 'declinedNature') return false;
-    showNotice(t(status === 'declined' ? 'createDeclined' : 'natureDeclined'), 'info');
-    return true;
   }
 
   // Batch classification and export.
@@ -455,23 +400,19 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     const ids = page().shown.map((row) => row.id);
     setSelected((current) => ids.every((id) => current.has(id)) ? new Set([...current].filter((id) => !ids.includes(id))) : new Set([...current, ...ids]));
   }
-  /** A blank category keeps each row's own, and so does an undefined nature; '' returns it to automatic. */
-  async function saveBatch(edit: BatchEdit, withRule: boolean): Promise<boolean> {
-    const name = edit.category.trim();
-    const rows = selectedRows();
-    if (!name && edit.nature === undefined) { showNotice(t('categoryRequired'), 'error'); return false; }
-    if (!rows.length) return false;
+  async function saveBatch(category: string, group: string, withRule: boolean): Promise<boolean> {
+    const name = category.trim();
+    const ids = selectedRows().map((row) => row.id);
+    if (!name) { showNotice(t('categoryRequired'), 'error'); return false; }
+    if (!ids.length) return false;
     if (!settings()) { authExpired(); return false; }
-    const entries = planBatch(rows, edit, catalog().summary);
-    if (!entries.length) { showNotice(t('nothingToSave'), 'info'); return false; }
-    const choice = withRule && name ? batchRule() : null;
     setSavingId('batch');
     try {
-      const result = await commit(entries, choice ? { choice, category: name, group: edit.group, nature: edit.nature || undefined } : undefined);
-      if (declined(result.status)) return false;
-      setDrafts((current) => { const next = { ...current }; for (const row of rows) delete next[row.id]; return next; });
+      const result = await commit(ids, name, group, withRule ? batchRule() ?? undefined : undefined);
+      if (result.status === 'declined') { showNotice(t('createDeclined'), 'info'); return false; }
+      setDrafts((current) => { const next = { ...current }; for (const id of ids) delete next[id]; return next; });
       setSelected(new Set<string>()); setSelecting(false);
-      reportCommit(result, `${count(entries.length)} ${t('batchSaved')}`);
+      reportCommit(result, `${count(ids.length)} ${t('batchSaved')}`);
       return !result.ruleError;
     } catch (error) { reportSheetError(error, 'saveError'); return false; }
     finally { setSavingId(''); }
@@ -484,7 +425,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     return row.source.detail ? `${label}: ${row.source.detail}` : label;
   }
   function exportCsv() {
-    const csv = toCsv(visibleRows(), { headers: [t('date'), t('description'), t('csvMerchant'), t('csvBank'), t('csvAccount'), t('amount'), t('category'), t('group'), t('nature'), t('csvSource')], source: sourceText, nature: natureText });
+    const csv = toCsv(visibleRows(), { headers: [t('date'), t('description'), t('csvMerchant'), t('csvBank'), t('csvAccount'), t('amount'), t('category'), t('group'), t('csvSource')], source: sourceText });
     downloadText(`finance-${isoDay()}.csv`, csv);
   }
 
@@ -510,12 +451,11 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   return {
     ...i18n, number, count, date, day, monthName,
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setAccounts, toggleAccount, setPreset, setRange, periodText, clearFilters,
-    busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen, confirmRequest,
+    busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
     connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, insights, page, loadMore,
     visibleRows, reviewOnly, setReviewOnly, reviewCount, rulesEnabled, selecting, startSelecting, selected, selectedRows, toggleSelected, selectAllShown, batchRule, saveBatch, sourceText, exportCsv,
     catalog, ...planning,
     connect, choose, disconnect, forgetSpreadsheet, refresh, save, draftFor, changeDraft, discardDraft, answerConfirm,
-    draftIsSpending, draftIsIncome, draftNature, natureLabel, natureText, automaticText, suggestsFixed,
   };
 }
 export type FinanceStore = ReturnType<typeof createFinanceStore>;

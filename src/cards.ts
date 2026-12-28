@@ -43,7 +43,7 @@ const day = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_
 const cents = (amount: number) => Math.round(Math.abs(amount) * 100);
 /** Merchant or description reduced to letters, without a leading "estorno de". */
 const nameOf = (row: Transaction) => plain(row.merchant || row.description).replace(/^estorno( de| da| do)?\b/, '').replace(/[^a-z]+/g, ' ').trim();
-const adjusted = (row: Transaction) => !!(row.adjustment?.category || row.adjustment?.group);
+const adjusted = (row: Transaction) => row.source?.kind === 'adjustment';
 
 const isReceived = ({ item, card, inflow }: CardEntry) => {
   if (!card || !inflow) return false;
@@ -72,13 +72,11 @@ function matchPayments(made: CardEntry[], received: CardEntry[]): Set<string> {
   return paid;
 }
 
-/** A category set by Finance itself replaces what the rules said, so the rule's nature goes with it. */
 function set(item: Transaction, category: string, group: string, kind: 'billPayment' | 'billUncovered' | 'cardCredit') {
   item.category = category; item.group = group; item.review = false; item.source = { kind, detail: '' };
-  delete item.ruleNature;
 }
 
-/** Bill payments and cashback, in place. Refunds are handled by {@link applyRefunds} once natures are known. */
+/** Bill payments and cashback, in place. Refunds are handled by {@link applyRefunds} afterwards. */
 export function applyCardPayments(entries: CardEntry[], catalog: Catalog): void {
   const made = entries.filter(isMade), received = entries.filter(isReceived);
   const paid = matchPayments(made, received);
@@ -106,7 +104,7 @@ export function applyCardPayments(entries: CardEntry[], catalog: Catalog): void 
 
 /**
  * Refunds, in place: a card credit that is not cashback or points counts as negative spending on its own date. It
- * copies category, group and nature from the latest purchase of the same amount on the same card (same merchant first,
+ * copies category and group from the latest purchase of the same amount on the same card (same merchant first,
  * each purchase once). Without one it is classified as if it were an outflow. Installments are never matched.
  */
 export function applyRefunds(entries: CardEntry[]): void {
@@ -126,17 +124,6 @@ export function applyRefunds(entries: CardEntry[]): void {
       item.category = from.category; item.group = from.group;
       item.review = from.source?.kind === 'fallback';
       item.source = { kind: 'refund', detail: '' };
-      delete item.ruleNature;
-      const ruleNature = match ? match.item.ruleNature : (from as Classification).ruleNature;
-      if (ruleNature) item.ruleNature = ruleNature;
-    }
-    if (match) {
-      const nature = item.adjustment?.nature;
-      delete item.nature; delete item.autoNature; delete item.natureExplicit;
-      if (match.item.autoNature) item.autoNature = match.item.autoNature;
-      if (nature ?? match.item.nature) item.nature = nature ?? match.item.nature;
-      if (nature || match.item.natureExplicit) item.natureExplicit = true;
-      item.natureFromPurchase = true;
     }
     if (spendingGroups.includes(item.group)) item.refund = true;
   }

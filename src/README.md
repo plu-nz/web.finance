@@ -3,7 +3,7 @@
 - [App.tsx](App.tsx) composes the dashboard: the desktop page, or the phone header, tab views and bottom navigation.
 - [finance-store.ts](finance-store.ts) owns Google OAuth, Picker, the token session, Sheets loading and saving, filters, drafts and notices.
 - [transactions.ts](transactions.ts) holds the pure filtering, totals, monthly series, day grouping and pagination helpers; [transactions.test.ts](transactions.test.ts) covers them.
-- [nature.ts](nature.ts) parses the `natureza` column and holds its defaults; [edits.ts](edits.ts) plans what an edit writes, category dropdown options and fixed suggestions; [nature.test.ts](nature.test.ts) covers them with the header writes.
+- [edits.ts](edits.ts) holds the category dropdown options and the group of a chosen category; [edits.test.ts](edits.test.ts) covers them and the signed spending totals. [leftover-columns.test.ts](leftover-columns.test.ts) covers sheets written by an earlier version.
 - [cards.ts](cards.ts) keeps card bill payments out of the totals and turns card refunds into negative spending; [cards.test.ts](cards.test.ts) covers it.
 - [period.ts](period.ts) holds the period presets and inclusive range math; [period.test.ts](period.test.ts) covers month, year and leap-year boundaries.
 - [budgets.ts](budgets.ts) parses `orcamentos` (last row per category wins, a blank limit removes it) and computes monthly progress and the month-end projection; [budgets-store.ts](budgets-store.ts) holds the budgets signal and saves them, asking before the tab is created; [budgets.test.ts](budgets.test.ts) covers them.
@@ -19,7 +19,7 @@
 - [sheets.test.ts](sheets.test.ts) covers sheet parsing, error mapping, and request shapes with Vitest.
 - [locale.ts](locale.ts) contains localized product copy and system-language detection.
 - [locale-preference.ts](locale-preference.ts) reads and writes the shared PLUNZ locale cookie and local fallback.
-- [insights.ts](insights.ts) holds the pure Overview insight math (category totals, comparisons with the previous and the three earlier equal-length periods, reserve and invested nets, nature totals and bank breakdown); [insights-store.ts](insights-store.ts) derives them from the filters; [insights-format.ts](insights-format.ts) formats percentages and deltas; [insights.test.ts](insights.test.ts) covers them.
+- [insights.ts](insights.ts) holds the pure Overview insight math (category totals, comparisons with the previous and the three earlier equal-length periods, reserve and invested nets and bank breakdown); [insights-store.ts](insights-store.ts) derives them from the filters; [insights-format.ts](insights-format.ts) formats percentages and deltas; [insights.test.ts](insights.test.ts) covers them.
 - [style.css](style.css) contains responsive Finance styles layered over the shared Tinta design system.
 - [main.tsx](main.tsx) mounts the SolidJS application.
 - [env.d.ts](env.d.ts) defines Vite environment and Google Identity Services browser types.
