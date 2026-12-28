@@ -6,6 +6,7 @@ import { detectRecurring } from './recurring';
 import { withAdjustments, withRule } from './rules';
 import { adjustmentRows, parseWorkbook, type Transaction } from './sheets';
 import { monthlySeries, summarize } from './transactions';
+import { pairTransfers } from './transfers';
 
 const txHeader = ['transaction_id', 'account_id', 'data', 'valor', 'sentido', 'descricao', 'operation_type', 'documento_contraparte', 'mcc', 'parcela', 'total_parcelas', 'estabelecimento'];
 interface Over { type?: string; document?: string; mcc?: number; installment?: [number, number]; merchant?: string }
@@ -210,5 +211,24 @@ describe('bank account refunds', () => {
     expect(byId(parsed, 'pay')).toMatchObject({ category: 'Salário', group: 'Entrada' });
     expect(byId(parsed, 'pay').refund).toBeUndefined();
     expect(byId(parsed, 'ret').refund).toBeUndefined();
+  });
+});
+
+describe('short category names', () => {
+  const short = categorias.map((row) => row.map((cell) => cell === 'Fatura de cartão' ? 'Fatura' : cell === 'Entre minhas contas' ? 'Transferências' : cell));
+  const rows = [
+    purchase,
+    tx('pay', 'check', '2026-03-20', -100, 'Pagamento de fatura'),
+    tx('in', 'card', '2026-03-21', 100, 'PAGAMENTO ON LINE', { type: 'PAGAMENTO' }),
+    tx('cash', 'card', '2026-03-22', 5, 'Cashback', { type: 'OUTROS' }),
+  ];
+  it('uses the names of the workbook and pairs and counts exactly as with the long names', () => {
+    const before = parse(rows), after = parse(rows, { categorias: short });
+    expect(byId(after.rows, 'pay')).toMatchObject({ category: 'Fatura', group: 'Entre contas' });
+    expect(byId(after.rows, 'in').category).toBe('Fatura');
+    expect(byId(after.rows, 'cash').category).toBe('Transferências');
+    expect(pairTransfers(after.rows).map((pair) => [pair.out.id, pair.in.id])).toEqual([['pay', 'in']]);
+    expect(pairTransfers(before.rows)).toHaveLength(1);
+    expect(summarize(after.rows, after.catalog.summary)).toEqual(summarize(before.rows, before.catalog.summary));
   });
 });

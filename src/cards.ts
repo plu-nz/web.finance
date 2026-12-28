@@ -7,9 +7,10 @@ import type { Transaction } from './sheets';
  * refunds are deducted, on cards and on bank accounts. Only the workbook layout uses this. An explicit `ajustes` row (category or group) always wins.
  */
 
-export const billCategory = 'Fatura de cartão';
+/** Names the workbook may use for card bill payments and for own-account transfers, current name first. */
+const billNames = ['Fatura', 'Fatura de cartão'];
+const transferNames = ['Transferências', 'Entre minhas contas'];
 export const transferGroup = 'Entre contas';
-export const transferCategory = 'Entre minhas contas';
 export const spendingGroups = ['Gasto', 'Compra no cartão'];
 /** A payment made matches a payment received at most this many days apart. */
 const matchDays = 5;
@@ -49,6 +50,9 @@ const day = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_
 const cents = (amount: number) => Math.round(Math.abs(amount) * 100);
 /** Merchant or description reduced to letters, without a leading "estorno de". */
 const nameOf = (row: Transaction) => plain(row.merchant || row.description).replace(/^estorno( de| da| do)?\b/, '').replace(/[^a-z]+/g, ' ').trim();
+const hasName = (names: string[], category: string) => names.some((name) => plain(name) === plain(category));
+export const isBillCategory = (category: string) => hasName(billNames, category);
+export const isTransferCategory = (category: string) => hasName(transferNames, category);
 const adjusted = (row: Transaction) => row.source?.kind === 'adjustment';
 
 const isReceived = ({ item, card, inflow }: CardEntry) => {
@@ -57,7 +61,7 @@ const isReceived = ({ item, card, inflow }: CardEntry) => {
   return type === 'PAGAMENTO_FATURA' || (type === 'PAGAMENTO' && receivedPayment.test(plain(item.description)));
 };
 const isMade = ({ item, card, inflow, base }: CardEntry) => !card && !inflow
-  && (item.type.toUpperCase() === 'PAGAMENTO_FATURA' || plain(base.category) === plain(billCategory)
+  && (item.type.toUpperCase() === 'PAGAMENTO_FATURA' || isBillCategory(base.category)
     || madePayment.some((pattern) => pattern.test(plain(item.description))));
 /** Other card inflows that the rules left as the fallback, as income, or in a spending group (a rule by MCC or merchant also matches the refund). */
 const isCredit = (entry: CardEntry) => entry.card && entry.inflow && !isReceived(entry) && isOpen(entry);
@@ -84,6 +88,7 @@ function set(item: Transaction, category: string, group: string, kind: 'billPaym
 
 /** Bill payments and cashback, in place. Refunds are handled by {@link applyRefunds} afterwards. */
 export function applyCardPayments(entries: CardEntry[], catalog: Catalog): void {
+  const billCategory = catalog.categories.find(isBillCategory) ?? billNames[0];
   const made = entries.filter(isMade), received = entries.filter(isReceived);
   const paid = matchPayments(made, received);
   const purchases = entries.filter((entry) => entry.card && !entry.inflow);
@@ -98,9 +103,9 @@ export function applyCardPayments(entries: CardEntry[], catalog: Catalog): void 
     if (covered(entry)) set(item, billCategory, transferGroup, 'billPayment');
     // Its purchases are not in the workbook, so dropping it would hide real spending.
     else if (entry.base.source.kind === 'fallback') set(item, billCategory, 'Gasto', 'billUncovered');
-    else if (plain(item.category) === plain(billCategory) && !spendingGroups.includes(item.group)) item.group = 'Gasto';
+    else if (isBillCategory(item.category) && !spendingGroups.includes(item.group)) item.group = 'Gasto';
   }
-  const own = catalog.categories.find((name) => plain(name) === plain(transferCategory));
+  const own = catalog.categories.find(isTransferCategory);
   for (const entry of entries) {
     if (isCredit(entry) && !adjusted(entry.item) && reward.test(plain(`${entry.item.description} ${entry.item.type}`))) {
       set(entry.item, own ?? entry.item.category, transferGroup, 'cardCredit');

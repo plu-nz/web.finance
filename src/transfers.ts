@@ -1,4 +1,4 @@
-import { billCategory, spendingGroups, transferCategory, transferGroup } from './cards';
+import { isBillCategory, isTransferCategory, spendingGroups, transferGroup } from './cards';
 import { plain } from './cells';
 import type { Catalog } from './classify';
 import type { Transaction } from './sheets';
@@ -11,13 +11,14 @@ export type ListItem =
   | { kind: 'transfer'; date: string; pair: TransferPair };
 
 /** How many days apart the two sides may be, by category: a bill payment can take a few days to arrive. */
-const maxDays = new Map([[plain(transferCategory), 0], [plain(billCategory), 3]]);
+const maxDays = { transfer: 0, bill: 3 };
+const kindOf = (row: Transaction) => isTransferCategory(row.category) ? 'transfer' : isBillCategory(row.category) ? 'bill' : undefined;
 const nonNeutral = new Set(['Entrada', ...spendingGroups].map(plain));
 const day = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
 const cents = (amount: number) => Math.round(Math.abs(amount) * 100);
 const eligible = (row: Transaction) => !!row.accountId && !!row.date && row.source?.kind !== 'cardCredit'
-  && plain(row.group) === plain(transferGroup) && maxDays.has(plain(row.category));
-const matchKey = (row: Transaction) => `${plain(row.category)}|${cents(row.amount)}`;
+  && plain(row.group) === plain(transferGroup) && kindOf(row) !== undefined;
+const matchKey = (row: Transaction) => `${kindOf(row)}|${cents(row.amount)}`;
 
 /** Pairs outflows with inflows one to one, closest dates first. The result does not depend on the order of `rows`. */
 export function pairTransfers(rows: Transaction[]): TransferPair[] {
@@ -30,7 +31,7 @@ export function pairTransfers(rows: Transaction[]): TransferPair[] {
   const candidates: Array<TransferPair & { distance: number }> = [];
   for (const out of rows) {
     if (out.amount >= 0 || !eligible(out)) continue;
-    const limit = maxDays.get(plain(out.category))!;
+    const limit = maxDays[kindOf(out)!];
     for (const other of inflows.get(matchKey(out)) ?? []) {
       const distance = Math.abs(day(out.date) - day(other.date));
       if (distance <= limit && other.accountId !== out.accountId) candidates.push({ out, in: other, distance });
