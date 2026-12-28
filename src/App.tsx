@@ -5,8 +5,7 @@ import { createFinanceStore, type FinanceStore, type Tab } from './finance-store
 import { TopBar } from './components/TopBar';
 import { SetupCard } from './components/SetupCard';
 import { SummaryGrid } from './components/SummaryGrid';
-import { MonthlyChart } from './components/MonthlyChart';
-import { OverviewInsights } from './components/OverviewInsights';
+import { AnalysisTabs } from './components/AnalysisTabs';
 import { FilterBar, Filters } from './components/Filters';
 import { PeriodPanel, PhonePeriod } from './components/PeriodFilter';
 import { TransactionList } from './components/TransactionList';
@@ -72,8 +71,7 @@ export default function App() {
             <Show when={store.connected()} fallback={<SetupCard store={store} />}>
               <PhonePeriod store={store} />
               <SummaryGrid store={store} />
-              <MonthlyChart store={store} />
-              <OverviewInsights store={store} />
+              <AnalysisTabs store={store} />
             </Show>
           </Match>
           <Match when={store.tab() === 'transactions'}>
@@ -100,8 +98,7 @@ export default function App() {
         <Show when={!store.connected()}><SetupCard store={store} /></Show>
         <Show when={store.connected()}><PeriodPanel store={store} /></Show>
         <SummaryGrid store={store} />
-        <MonthlyChart store={store} />
-        <OverviewInsights store={store} />
+        <AnalysisTabs store={store} />
         <TransactionsCard store={store} />
         <PlanningView store={store} />
       </main>

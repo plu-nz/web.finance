@@ -3,6 +3,7 @@ import { Card } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import { formatPercent } from '../insights-format';
 import { BarList, type BarItem } from './BarList';
+import { Spent } from './Amount';
 import '../styles/insights.css';
 
 /** Spending per bank or card in the bank's own color, with the accounts inside a bank that has several. */
@@ -14,10 +15,10 @@ export function BankBreakdown(props: { store: FinanceStore }) {
     return rows.map((row) => ({
       id: row.bank || '—',
       label: <span class="bank-name" style={row.color ? { color: row.color } : undefined}>{row.bank || '—'}</span>,
-      amountText: row.amount > 0 ? `${s().number(row.amount)} · ${formatPercent(s().locale(), row.share)}` : s().number(row.amount),
+      amountText: row.amount > 0 ? `${s().number(row.amount)} · ${formatPercent(s().locale(), row.share)}` : <Spent store={props.store} value={row.amount} />,
       ratio: row.amount / max,
       color: row.color,
-      sub: row.accounts.map((account) => ({ label: account.label || row.bank || '—', amountText: s().number(account.amount), ratio: row.amount > 0 ? account.amount / row.amount : 0 })),
+      sub: row.accounts.map((account) => ({ label: account.label || row.bank || '—', amountText: <Spent store={props.store} value={account.amount} />, ratio: row.amount > 0 ? account.amount / row.amount : 0 })),
     }));
   };
   return <Card class="insight-card">

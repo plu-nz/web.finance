@@ -1,5 +1,7 @@
 import { For, Show, createMemo, createSignal } from 'solid-js';
 import { Badge, Button, Card, Meter, Sheet } from '@plunz/storybook';
+import { spentText } from '../insights-format';
+import { Spent } from './Amount';
 import type { FinanceStore } from '../finance-store';
 import { budgetReport, parseLimit, type BudgetLine, type BudgetStatus } from '../budgets';
 import { BudgetCreateDialog } from './BudgetCreateDialog';
@@ -41,12 +43,12 @@ export function BudgetsCard(props: { store: FinanceStore }) {
   const row = (item: BudgetLine) => <>
     <span class="budget-head"><strong>{item.category || s().t('budgetTotal')}</strong><Badge tone={tones[item.status]}>{s().t(labels[item.status])}</Badge></span>
     <Meter label={`${item.category || s().t('budgetTotal')}: ${s().t(labels[item.status])}`} value={Math.max(0, item.spent)} max={item.limit} tone={tones[item.status]}
-      valueText={`${s().number(item.spent)} ${s().t('budgetOf')} ${s().number(item.limit)}`} />
+      valueText={`${spentText(item.spent, s().number, s().t('flowRefunds'))} ${s().t('budgetOf')} ${s().number(item.limit)}`} />
     <span class="budget-figures">
-      <span>{s().number(item.spent)} {s().t('budgetOf')} {s().number(item.limit)}</span>
+      <span><Spent store={props.store} value={item.spent} /> {s().t('budgetOf')} {s().number(item.limit)}</span>
       <span class={left(item) < 0 ? 'negative' : ''}>{left(item) < 0 ? `${s().t('budgetOverBy')} ${s().number(-left(item))}` : `${s().t('budgetLeft')} ${s().number(left(item))}`}</span>
     </span>
-    <span class={`budget-projection ${item.projected > item.limit ? 'negative' : ''}`}>{s().t('budgetProjected')} {s().number(item.projected)}</span>
+    <span class={`budget-projection ${item.projected > item.limit ? 'negative' : ''}`}>{s().t('budgetProjected')} <Spent store={props.store} value={item.projected} /></span>
   </>;
 
   return <Card class="planning-card budgets-card" id="budgets">

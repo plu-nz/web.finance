@@ -4,6 +4,7 @@ import type { FinanceStore } from '../finance-store';
 import { formatPercent } from '../insights-format';
 import { BarList, type BarItem } from './BarList';
 import { DeltaChip } from './DeltaChip';
+import { Spent } from './Amount';
 import '../styles/insights.css';
 
 /** Shows the transactions of one category: the Transactions tab on a phone, the activity card on desktop. The period stays. */
@@ -23,7 +24,7 @@ export function CategoryBreakdown(props: { store: FinanceStore }) {
     return rows.map((row) => ({
       id: row.category || '—',
       label: row.category || s().t('uncategorized'),
-      amountText: row.amount > 0 ? `${s().number(row.amount)} · ${formatPercent(s().locale(), row.share)}` : s().number(row.amount),
+      amountText: row.amount > 0 ? `${s().number(row.amount)} · ${formatPercent(s().locale(), row.share)}` : <Spent store={props.store} value={row.amount} />,
       ratio: row.amount / max,
       // An empty category cannot be a filter, so that row only informs.
       onSelect: row.category ? () => openCategory(props.store, row.category) : undefined,

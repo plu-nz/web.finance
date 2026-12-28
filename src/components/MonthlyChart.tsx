@@ -2,6 +2,8 @@ import { For, Show, createEffect, createSignal } from 'solid-js';
 import { Card } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import { nextMonth } from '../chart-nav';
+import { keptText, spentText } from '../insights-format';
+import { Spent } from './Amount';
 import { formatMonthLong } from '../format';
 export function MonthlyChart(props: { store: FinanceStore }) {
   const s = () => props.store;
@@ -13,8 +15,9 @@ export function MonthlyChart(props: { store: FinanceStore }) {
     const parsed = new Date(`${value}-01T00:00:00Z`);
     return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat(s().locale(), { month: 'short', timeZone: 'UTC' }).format(parsed).replace(/\.$/, '');
   };
+  const spent = (value: number) => spentText(value, s().number, s().t('flowRefunds'));
   const label = (item: { month: string; income: number; expense: number; invested: number }) =>
-    `${formatMonthLong(s().locale(), item.month)}: ${s().t('entries')} ${s().number(item.income)}, ${s().t('expenses')} ${s().number(item.expense)}, ${s().t('invested')} ${s().number(item.invested)}`;
+    `${formatMonthLong(s().locale(), item.month)}: ${s().t('entries')} ${s().number(item.income)}, ${s().t('expenses')} ${spent(item.expense)}, ${s().t('invested')} ${s().number(item.invested)}`;
   // Months run oldest to newest, so start the chart at the newest one.
   createEffect(() => [s().chart().length], () => { if (scroller) scroller.scrollLeft = scroller.scrollWidth; });
   // Roving tabindex: arrows move the selection and the focus together; Home and End jump to the ends.
@@ -35,11 +38,11 @@ export function MonthlyChart(props: { store: FinanceStore }) {
     <Show when={s().chart().length} fallback={<div class="chart"><p class="chart-empty">{s().connected() ? s().t('noData') : s().t('noConnection')}</p></div>}>
       <div class="chart" role="group" aria-label={s().t('monthly')} ref={(element) => { scroller = element; }} onKeyDown={onKeyDown}>
         <For each={s().chart()}>{(item) => <button type="button" class={`month-column ${shown()?.month === item.month ? 'is-selected' : ''}`} data-month={item.month} aria-label={label(item)} aria-pressed={shown()?.month === item.month ? 'true' : 'false'} tabindex={shown()?.month === item.month ? 0 : -1} onClick={() => setSelected(item.month)}>
-          <span class="bars" aria-hidden="true"><span class="bar bar-income" style={{ height: `${item.income ? Math.max(5, item.income / item.max * 100) : 0}%` }} title={`${s().t('entries')}: ${s().number(item.income)}`} /><span class="bar-stack"><span class="bar bar-invested" style={{ height: `${item.invested ? Math.max(5, item.invested / item.max * 100) : 0}%`, 'margin-bottom': item.expense > 0 ? '2px' : undefined }} title={`${s().t('invested')}: ${s().number(item.invested)}`} /><span class="bar bar-expense" style={{ height: `${item.expense > 0 ? Math.max(5, item.expense / item.max * 100) : 0}%` }} title={`${s().t('expenses')}: ${s().number(item.expense)}`} /></span></span>
+          <span class="bars" aria-hidden="true"><span class="bar bar-income" style={{ height: `${item.income ? Math.max(5, item.income / item.max * 100) : 0}%` }} title={`${s().t('entries')}: ${s().number(item.income)}`} /><span class="bar-stack"><span class="bar bar-invested" style={{ height: `${item.invested ? Math.max(5, item.invested / item.max * 100) : 0}%`, 'margin-bottom': item.expense > 0 ? '2px' : undefined }} title={`${s().t('invested')}: ${s().number(item.invested)}`} /><span class="bar bar-expense" style={{ height: `${item.expense > 0 ? Math.max(5, item.expense / item.max * 100) : 0}%` }} title={`${s().t('expenses')}: ${spent(item.expense)}`} /></span></span>
           <span class="month-label" aria-hidden="true">{shortMonth(item.month)}</span>
         </button>}</For>
       </div>
-      <p class="month-detail"><Show when={shown()}>{(item) => <><strong>{s().monthName(item().month)}</strong><span class="positive">{s().t('entries')} + {s().number(item().income)}</span><span class="detail-expense">{s().t('expenses')} {item().expense < 0 ? '+' : '−'} {s().number(Math.abs(item().expense))}</span><span class="detail-invested">{s().t('invested')} {s().number(item().invested)}</span></>}</Show></p>
+      <p class="month-detail"><Show when={shown()}>{(item) => <><strong>{s().monthName(item().month)}</strong><span class="positive">{s().t('entries')} {s().number(item().income)}</span><span class="detail-expense">{s().t('expenses')} <Spent store={props.store} value={item().expense} /></span><span class="detail-invested">{s().t('invested')} {keptText(item().invested, s().number)}</span></>}</Show></p>
     </Show>
   </Card>;
 }

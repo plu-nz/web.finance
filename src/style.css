@@ -189,8 +189,9 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
   .settings-actions .plz-button { width: 100%; }
   .settings .plz-field__input { min-height: var(--touch); }
   .chart { gap: 6px; }
-  .month-column { width: 52px; min-height: var(--touch); flex-basis: 52px; opacity: .55; }
-  .month-column.is-selected { opacity: 1; }
+  .month-column { width: 52px; min-height: var(--touch); flex-basis: 52px; }
+  .month-column .bars { opacity: .55; }
+  .month-column.is-selected .bars { opacity: 1; }
   .month-label { width: 52px; font-size: 12px; }
   .legend span { font-size: 12px; }
   .topbar-phone .brand { min-height: var(--touch); }

@@ -14,3 +14,16 @@ export function nextMonth(months: string[], current: string, key: string, rtl = 
   target = Math.min(last, Math.max(0, target));
   return target === index ? undefined : months[target];
 }
+
+/** The views of the Overview analysis area, in tab order; the first is the default. */
+export const analysisViews = ['monthly', 'categories', 'banks', 'daily', 'destinations', 'flow'] as const;
+export type AnalysisView = typeof analysisViews[number];
+/** The tab a key moves to: arrows wrap around, Home and End jump to the ends. Undefined for any other key. */
+export function nextView(current: AnalysisView, key: string): AnalysisView | undefined {
+  const index = analysisViews.indexOf(current), size = analysisViews.length;
+  if (key === 'ArrowLeft') return analysisViews[(index - 1 + size) % size];
+  if (key === 'ArrowRight') return analysisViews[(index + 1) % size];
+  if (key === 'Home') return analysisViews[0];
+  if (key === 'End') return analysisViews[size - 1];
+  return undefined;
+}

@@ -11,3 +11,17 @@ export function describeDelta(value: Delta, locale: string, labels: { fresh: str
   if (Math.abs(pct) < 0.005) return { arrow: '=', tone: 'flat', text: formatPercent(locale, 0, 0) };
   return { arrow: pct > 0 ? '↑' : '↓', tone: pct > 0 ? 'up' : 'down', text: formatPercent(locale, Math.abs(pct), Math.abs(pct) < 0.1 ? 1 : 0) };
 }
+
+/**
+ * Amounts carry no + or −: color tells the direction. These are the plain-text forms, for labels and for the figures color
+ * alone cannot explain. Cents decide the direction, so float noise around zero never reads as negative.
+ */
+const below = (value: number) => Math.round(value * 100) < 0;
+/** Spending; refunds larger than the purchases are named by `refunds` instead of a minus. */
+export function spentText(value: number, number: (value: number) => string, refunds: string): string {
+  return below(value) ? `${refunds} ${number(-value)}` : number(Math.abs(value));
+}
+/** Money kept (savings, investments): one color serves both directions, so a withdrawal keeps its minus. */
+export function keptText(value: number, number: (value: number) => string): string {
+  return below(value) ? `−\u00a0${number(-value)}` : number(Math.abs(value));
+}

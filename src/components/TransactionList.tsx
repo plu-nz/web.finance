@@ -3,6 +3,7 @@ import type { FinanceStore } from '../finance-store';
 import { groupByDay } from '../transactions';
 import { EditSheet } from './EditSheet';
 import { AccountName } from './BankName';
+import { DirectionAmount } from './Amount';
 import { LoadMore } from './LoadMore';
 import { createEditOpener } from './edit-opener';
 import { TransferTitle } from './TransferTitle';
@@ -23,7 +24,7 @@ export function TransactionList(props: { store: FinanceStore }) {
   const pending = (item: ListItem) => <Show when={s().hasDraft(item)}><span class="tx-row-pending"><i aria-hidden="true" />{s().t('pending')}</span></Show>;
   const rowLine = (item: ListItem, row: Transaction) => <button type="button" class="tx-row" data-tx-id={row.id} {...action(item, row.description)} onClick={() => press(item, row.id)}>
     <strong class="tx-row-title">{check(item)}{row.description || '—'}</strong>
-    <span class={`tx-row-amount amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}>{row.amount >= 0 ? '+' : '−'} {s().number(Math.abs(row.amount))}</span>
+    <span class={`tx-row-amount amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}><DirectionAmount store={props.store} value={row.amount} /></span>
     <span class="tx-row-meta"><AccountName row={row} /> · {s().drafts()[row.id]?.category ?? row.category}<Show when={row.review}> · <em class="review-tag">{s().t('reviewBadge')}</em></Show></span>
     {pending(item)}
   </button>;

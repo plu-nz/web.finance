@@ -10,7 +10,7 @@
 - [recurring.ts](recurring.ts) detects monthly charges and price changes; [recurring.test.ts](recurring.test.ts) covers it.
 - [installments.ts](installments.ts) projects the remaining installments into future months and cards; [installments.test.ts](installments.test.ts) covers it; [planning-sheets.test.ts](planning-sheets.test.ts) covers the `orcamentos` request bodies and parsing.
 - [styles/](styles/README.md) holds feature stylesheets next to `style.css`.
-- [chart-nav.ts](chart-nav.ts) picks the month a keyboard key moves to in the monthly chart; [chart-nav.test.ts](chart-nav.test.ts) covers it.
+- [chart-nav.ts](chart-nav.ts) picks the month a keyboard key moves to in the monthly chart and the views of the Overview chart tabs; [chart-nav.test.ts](chart-nav.test.ts) covers it.
 - [format.ts](format.ts) formats numbers and months for the active locale, and dates as `dd/mm/yyyy`; [format.test.ts](format.test.ts) covers it.
 - [components/](components/README.md) holds the presentational components, including the phone sheets and tabs.
 - [sheets.ts](sheets.ts) detects the workbook layout, maps `transacoes` (or legacy `classificado`) to transactions and calls the Google Sheets REST API; [classify.ts](classify.ts) classifies transactions from `ajustes`, `regras`, `pessoas` and the fallback; [cells.ts](cells.ts) normalizes raw cell values; [colors.ts](colors.ts) validates bank colors and adjusts their contrast; [workbook.test.ts](workbook.test.ts) covers them.
@@ -22,7 +22,7 @@
 - [details.ts](details.ts) lists the transaction fields the details sheet shows; [details.test.ts](details.test.ts) covers it.
 - [locale.ts](locale.ts) contains localized product copy and system-language detection.
 - [locale-preference.ts](locale-preference.ts) reads and writes the shared PLUNZ locale cookie and local fallback.
-- [insights.ts](insights.ts) holds the pure Overview insight math (category totals, comparisons with the previous and the three earlier equal-length periods, reserve and invested nets and bank breakdown); [insights-store.ts](insights-store.ts) derives them from the filters; [insights-format.ts](insights-format.ts) formats percentages and deltas; [insights.test.ts](insights.test.ts) covers them.
+- [insights.ts](insights.ts) holds the pure Overview insight math (category totals, comparisons with the previous and the three earlier equal-length periods, reserve and invested nets, bank breakdown, daily heatmap, top recipients and money flow); [insights-store.ts](insights-store.ts) derives them from the filters; [insights-format.ts](insights-format.ts) formats percentages, deltas and unsigned amounts; [insights.test.ts](insights.test.ts) covers them.
 - [style.css](style.css) contains responsive Finance styles layered over the shared Tinta design system.
 - [main.tsx](main.tsx) mounts the SolidJS application.
 - [env.d.ts](env.d.ts) defines Vite environment and Google Identity Services browser types.

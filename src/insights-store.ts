@@ -1,11 +1,11 @@
 import { createMemo } from 'solid-js';
 import { filterTransactions, type Filters, type SummaryMap } from './transactions';
 import type { Transaction } from './sheets';
-import { categoryBreakdown, compareTotals, flowTotals, spendingByBank } from './insights';
+import { buildFlow, categoryBreakdown, compareTotals, dailyHeatmap, flowTotals, spendingByBank, todayIso, topCounterparties } from './insights';
 
 /**
- * Derived Overview insights. All of them follow the period, bank and search filters. The totals and banks also
- * follow the category filter; the category list ignores it so you can still see every category.
+ * Derived Overview insights. All of them follow the period, bank and search filters. The totals, heatmap, ranking,
+ * banks and flow also follow the category filter; the category list ignores it so you can still see every category.
  * Comparisons need a period with both dates and enough history behind it, and are left out otherwise.
  */
 export function createInsights(source: { transactions: () => Transaction[]; filters: () => Filters; locale: () => string; filtered: () => Transaction[]; summary: () => SummaryMap }) {
@@ -18,6 +18,9 @@ export function createInsights(source: { transactions: () => Transaction[]; filt
   const comparison = createMemo(() => compareTotals(allDates(), range(), source.summary()));
   const categories = createMemo(() => categoryBreakdown(allCategories(), range(), source.summary()));
   const banks = createMemo(() => spendingByBank(source.filtered(), source.summary()));
-  return { totals, comparison, categories, banks };
+  const heatmap = createMemo(() => dailyHeatmap(source.filtered(), range() ?? { from: '', to: '' }, todayIso(), source.summary()));
+  const ranking = createMemo(() => topCounterparties(source.filtered(), source.summary()));
+  const flow = createMemo(() => buildFlow(source.filtered(), source.summary()));
+  return { totals, comparison, categories, banks, heatmap, ranking, flow };
 }
 export type Insights = ReturnType<typeof createInsights>;

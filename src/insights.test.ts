@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from './sheets';
-import { categoryBreakdown, compareTotals, comparisonWindows, delta, flowTotals, shiftRange, spendingByBank, spendingByCategory } from './insights';
+import { buildFlow, categoryBreakdown, cleanDescription, compareTotals, comparisonWindows, counterpartyName, dailyHeatmap, delta, flowTotals, heatmapWindow, layoutFlow, moveHeat, shiftRange, spendingByBank, spendingByCategory, topCounterparties } from './insights';
 import { parseWorkbook } from './sheets';
-import { describeDelta } from './insights-format';
+import { describeDelta, keptText, spentText } from './insights-format';
+import { summarize } from './transactions';
 
 function tx(id: string, over: Partial<Transaction> = {}): Transaction {
   return { id, date: '2026-03-10', month: '2026-03', account: 'Nubank', description: 'Mercado', type: '', group: 'Gasto', category: 'Mercado', amount: -10, ...over };
@@ -124,5 +125,177 @@ describe('workbook mapping of insight fields', () => {
     });
     expect(rows.map((row) => [row.merchant, row.counterparty, row.billDue])).toEqual([['Loja Sol', 'Receita', '2026-03-26'.replace('2026-03-26', rows[0].billDue!)], [undefined, 'Receita', '2026-04-10'], [undefined, 'Ana', undefined], [undefined, undefined, undefined]]);
     expect(rows[0].billDue).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('daily heatmap', () => {
+  it('buckets spending into Monday-first weeks and quartile levels', () => {
+    const days = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05'].map((date, index) => tx(`d${index}`, { date, amount: -(index + 1) * 10 }));
+    const map = dailyHeatmap([...days, tx('i', { date: '2026-03-04', amount: 5, group: 'Entrada' })], { from: '2026-03-01', to: '2026-03-08' }, '2026-03-20');
+    // March 1 2026 is a Sunday: the first week starts on Monday February 23 with six blank days.
+    expect(map.trimmed).toBe(false);
+    expect(map.weeks).toHaveLength(2);
+    expect(map.weeks[0].slice(0, 6).every((cell) => cell === null)).toBe(true);
+    expect(map.weeks[0][6]).toEqual({ date: '2026-03-01', amount: 0, level: 0 });
+    expect(map.weeks[1].map((cell) => cell?.level)).toEqual([1, 2, 3, 4, 0, 0, 0]);
+    expect(map.weeks[1][0]).toMatchObject({ date: '2026-03-02', amount: 10 });
+    expect(map.total).toBe(100);
+    expect(map.days.map((day) => day.amount)).toEqual([10, 20, 30, 40]);
+  });
+  it('shows the last 12 months for long or open periods', () => {
+    expect(heatmapWindow({ from: '', to: '' }, '2026-12-21')).toEqual({ range: { from: '2025-12-22', to: '2026-12-21' }, trimmed: true });
+    expect(heatmapWindow({ from: '2020-01-01', to: '2026-06-30' }, '2026-12-21').range.to).toBe('2026-06-30');
+    expect(heatmapWindow({ from: '2026-12-01', to: '' }, '2026-12-21')).toEqual({ range: { from: '2026-12-01', to: '2026-12-21' }, trimmed: false });
+  });
+  it('moves between days with the arrow keys and stays inside the range', () => {
+    const map = dailyHeatmap([], { from: '2026-03-01', to: '2026-03-08' }, '2026-03-20');
+    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowLeft')).toEqual({ col: 1, row: 0 });
+    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowUp')).toEqual({ col: 1, row: 0 });
+    expect(moveHeat(map.weeks, { col: 0, row: 6 }, 'ArrowRight')).toEqual({ col: 1, row: 6 });
+    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'ArrowDown')).toEqual({ col: 1, row: 1 });
+    expect(moveHeat(map.weeks, { col: 1, row: 0 }, 'Home')).toEqual({ col: 0, row: 6 });
+    expect(moveHeat(map.weeks, { col: 0, row: 6 }, 'End')).toEqual({ col: 1, row: 6 });
+  });
+});
+
+describe('ranking', () => {
+  it('cleans descriptions', () => {
+    expect(cleanDescription('PIX ENVIADO 123456789 JOAO DA SILVA 2/6')).toBe('Pix Enviado Joao Da Silva');
+    expect(cleanDescription('  Mercado   Livre (1/3) ')).toBe('Mercado Livre');
+    expect(cleanDescription('x'.repeat(60))).toHaveLength(48);
+  });
+  it('prefers the company name over the description', () => {
+    expect(counterpartyName(tx('q', { counterparty: 'Mercado LTDA', description: 'COMPRA 1' }))).toBe('Mercado LTDA');
+    expect(counterpartyName(tx('q', { merchant: 'Padaria Sol', counterparty: 'Mercado LTDA' }))).toBe('Padaria Sol');
+  });
+  it('groups spending by counterparty and keeps the top ones', () => {
+    const list = [
+      tx('1', { description: 'UBER *TRIP 111111', amount: -10 }), tx('2', { description: 'Uber *Trip 222222', amount: -30 }),
+      tx('3', { counterparty: 'Padaria Ltda', amount: -20 }), tx('4', { group: 'Entrada', amount: 1000 }),
+    ];
+    const ranked = topCounterparties(list, undefined, 2);
+    expect(ranked.rows.map((item) => [item.name, item.amount, item.count])).toEqual([['Uber *Trip', 40, 2], ['Padaria Ltda', 20, 1]]);
+    expect(ranked.rows[0].share).toBeCloseTo(40 / 60);
+    expect(topCounterparties(Array.from({ length: 15 }, (_, i) => tx(`m${i}`, { description: `Loja ${i}`, amount: -(i + 1) }))).rows.length).toBe(10);
+  });
+});
+
+describe('flow', () => {
+  const nodeIn = (flow: NonNullable<ReturnType<typeof buildFlow>>, id: string) => flow.links.filter((link) => link.target === id).reduce((sum, link) => sum + link.value, 0);
+  const nodeOut = (flow: NonNullable<ReturnType<typeof buildFlow>>, id: string) => flow.links.filter((link) => link.source === id).reduce((sum, link) => sum + link.value, 0);
+  const balanced = (flow: NonNullable<ReturnType<typeof buildFlow>>) => {
+    for (const node of flow.nodes) {
+      if (node.col === 1 || node.kind === 'group') expect(nodeIn(flow, node.id)).toBeCloseTo(nodeOut(flow, node.id), 2);
+      if (node.col === 3 || node.kind === 'reserve' || node.kind === 'invested' || node.kind === 'left') expect(nodeIn(flow, node.id)).toBeCloseTo(node.value, 2);
+      if (node.col === 0) expect(nodeOut(flow, node.id)).toBeCloseTo(node.value, 2);
+    }
+  };
+  it('splits income into spending, savings, investments and what is left', () => {
+    const flow = buildFlow(rows, summary)!;
+    balanced(flow);
+    const pool = flow.nodes.find((node) => node.kind === 'pool')!;
+    expect(pool.value).toBe(500);
+    expect(flow.nodes.find((node) => node.kind === 'left')?.value).toBe(500 - 200 - 50 - 100);
+    expect(flow.nodes.find((node) => node.id === 'group:Gasto')?.value).toBe(50);
+    expect(flow.nodes.find((node) => node.kind === 'deficit')).toBeUndefined();
+    expect(flow.nodes.filter((node) => node.col === 0).reduce((sum, node) => sum + node.value, 0)).toBe(500);
+  });
+  it('shows a deficit source instead of leftovers when more went out than came in', () => {
+    const flow = buildFlow([tx('a', { amount: -300 }), tx('b', { group: 'Entrada', category: 'Renda', amount: 100 })])!;
+    balanced(flow);
+    expect(flow.nodes.find((node) => node.kind === 'left')).toBeUndefined();
+    expect(flow.nodes.find((node) => node.kind === 'deficit')?.value).toBe(200);
+    expect(flow.nodes.find((node) => node.kind === 'pool')?.value).toBe(300);
+  });
+  it('turns withdrawals into sources and groups small categories into Other', () => {
+    const many = Array.from({ length: 9 }, (_, i) => tx(`c${i}`, { category: `Cat ${i}`, amount: -(i + 1) * 10 }));
+    const flow = buildFlow([...many, tx('r', { group: 'Reserva', amount: 100 }), tx('inc', { group: 'Entrada', category: 'Renda', amount: 1000 })])!;
+    balanced(flow);
+    expect(flow.nodes.some((node) => node.kind === 'reserveOut')).toBe(true);
+    expect(flow.nodes.filter((node) => node.kind === 'category')).toHaveLength(6);
+    expect(flow.nodes.find((node) => node.kind === 'categoryOther')?.value).toBe(10 + 20 + 30);
+  });
+  it('has nothing to show without income or spending', () => {
+    expect(buildFlow([])).toBeNull();
+    expect(buildFlow([tx('t', { group: 'Entre contas' })])).toBeNull();
+  });
+  it('lays nodes out inside the box with positive ribbon widths', () => {
+    const laid = layoutFlow(buildFlow(rows, summary)!, 400, 240);
+    for (const node of laid.nodes) { expect(node.y).toBeGreaterThanOrEqual(0); expect(node.y + node.height).toBeLessThanOrEqual(240.01); expect(node.x).toBeLessThanOrEqual(400); }
+    expect(laid.links.every((link) => link.width >= 1 && link.path.startsWith('M'))).toBe(true);
+  });
+});
+
+describe('refunds and own transfers in the charts', () => {
+  const list = [
+    tx('buy', { date: '2026-03-02', description: 'Loja Azul', category: 'Compras', amount: -100 }),
+    tx('back', { date: '2026-03-04', description: 'Loja Azul', category: 'Compras', amount: 130, refund: true }),
+    tx('food', { date: '2026-03-03', description: 'Padaria', amount: -60 }),
+    tx('some', { date: '2026-03-03', description: 'Padaria', amount: 10, refund: true }),
+    tx('same', { date: '2026-03-05', description: 'Loja Verde', category: 'Casa', amount: -25 }),
+    tx('undo', { date: '2026-03-05', description: 'Loja Verde', category: 'Casa', amount: 25, refund: true }),
+    tx('out', { date: '2026-03-06', group: 'Entre contas', category: 'Transferências', amount: -900 }),
+    tx('in', { date: '2026-03-06', group: 'Entre contas', category: 'Transferências', amount: 900 }),
+    tx('paid', { date: '2026-03-07', group: 'Entre contas', category: 'Fatura', amount: -500 }),
+    tx('received', { date: '2026-03-07', group: 'Entre contas', category: 'Fatura', amount: 500 }),
+    tx('pay', { date: '2026-03-01', group: 'Entrada', category: 'Renda', amount: 200 }),
+    tx('save', { date: '2026-03-01', group: 'Investimento', category: 'Investimentos', amount: -40 }),
+  ];
+  const range = { from: '2026-03-01', to: '2026-03-07' };
+  const card = summarize(list).outgoing;
+
+  it('matches the summary spending in every view', () => {
+    expect(card).toBe(20);
+    expect(dailyHeatmap(list, range, '2026-03-20').total).toBe(card);
+    expect(topCounterparties(list).total).toBe(card);
+    expect(spendingByCategory(list).reduce((sum, item) => sum + item.amount, 0)).toBe(card);
+    expect(spendingByBank(list).reduce((sum, item) => sum + item.amount, 0)).toBe(card);
+    const flow = buildFlow(list)!;
+    const value = (kind: string) => flow.nodes.filter((node) => node.kind === kind).reduce((sum, node) => sum + node.value, 0);
+    expect(value('group') - value('refunds')).toBe(card);
+    expect(value('income')).toBe(summarize(list).incoming);
+  });
+  it('gives a day at zero or below no heat but keeps its value', () => {
+    const map = dailyHeatmap(list, range, '2026-03-20');
+    const cell = (date: string) => map.weeks.flat().find((item) => item?.date === date);
+    expect(cell('2026-03-04')).toEqual({ date: '2026-03-04', amount: -130, level: 0 });
+    expect(cell('2026-03-05')).toEqual({ date: '2026-03-05', amount: 0, level: 0 });
+    expect(cell('2026-03-06')).toEqual({ date: '2026-03-06', amount: 0, level: 0 });
+    expect(map.days).toEqual([{ date: '2026-03-02', amount: 100 }, { date: '2026-03-03', amount: 50 }, { date: '2026-03-04', amount: -130 }]);
+    const only = dailyHeatmap([list[1]], range, '2026-03-20');
+    expect(only).toMatchObject({ active: true, total: -130 });
+  });
+  it('does not rank a recipient at zero or below', () => {
+    const ranked = topCounterparties(list, undefined, 1);
+    expect(ranked.rows).toEqual([{ name: 'Padaria', amount: 50, share: 1, count: 1 }]);
+    expect(ranked).toMatchObject({ others: 0, credits: -30, total: 20 });
+  });
+  it('never draws a link at zero or below', () => {
+    const flow = buildFlow(list)!;
+    expect(flow.links.every((link) => link.value > 0)).toBe(true);
+    expect(flow.nodes.filter((node) => node.kind === 'category').map((node) => node.name)).toEqual(['Mercado']);
+    expect(flow.nodes.find((node) => node.kind === 'refunds')?.value).toBe(30);
+    const into = flow.links.filter((link) => link.target === 'pool').reduce((sum, link) => sum + link.value, 0);
+    const from = flow.links.filter((link) => link.source === 'pool').reduce((sum, link) => sum + link.value, 0);
+    expect(into).toBe(from);
+  });
+  it('ranks spending dated after today when the period has no end', () => {
+    const map = dailyHeatmap([tx('later', { date: '2026-04-02' })], { from: '', to: '' }, '2026-03-20');
+    expect(map).toMatchObject({ total: 10, range: { to: '2026-04-02' }, trimmed: true });
+  });
+});
+
+describe('amounts without signs', () => {
+  const number = (value: number) => value.toFixed(2);
+  it('names refunds beyond the purchases instead of a minus', () => {
+    expect(spentText(10, number, 'Refunds')).toBe('10.00');
+    expect(spentText(-10, number, 'Refunds')).toBe('Refunds 10.00');
+    expect(spentText(-1e-12, number, 'Refunds')).toBe('0.00');
+    expect(spentText(-0, number, 'Refunds')).toBe('0.00');
+  });
+  it('keeps the minus only on money taken out of savings or investments', () => {
+    expect(keptText(10, number)).toBe('10.00');
+    expect(keptText(-10, number)).toBe('−\u00a010.00');
+    expect(keptText(-0, number)).toBe('0.00');
   });
 });

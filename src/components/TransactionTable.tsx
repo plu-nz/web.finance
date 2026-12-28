@@ -1,6 +1,7 @@
 import { For, Show } from 'solid-js';
 import type { FinanceStore } from '../finance-store';
 import { AccountName } from './BankName';
+import { DirectionAmount } from './Amount';
 import { LoadMore } from './LoadMore';
 import { EditSheet } from './EditSheet';
 import { createEditOpener } from './edit-opener';
@@ -45,10 +46,10 @@ export function TransactionTable(props: { store: FinanceStore }) {
             const row = item.row;
             return <tr class="tx-line" onClick={(event) => rowClick(event, item, row.id)}>
               {selectCell(item, () => row.description)}
-              <td class="description-cell"><button type="button" class="tx-name" data-tx-id={row.id} aria-haspopup="dialog" aria-label={row.description ? undefined : `${t('transactionDetails')}: ${s().date(row.date)}, ${row.amount >= 0 ? '+' : '−'} ${s().number(Math.abs(row.amount))}`} onClick={() => edit(row.id)}>{row.description || '—'}</button></td>
+              <td class="description-cell"><button type="button" class="tx-name" data-tx-id={row.id} aria-haspopup="dialog" aria-label={row.description ? undefined : `${t('transactionDetails')}: ${s().date(row.date)}, ${t(row.amount >= 0 ? 'transferIn' : 'transferOut')} ${s().number(Math.abs(row.amount))}`} onClick={() => edit(row.id)}>{row.description || '—'}</button></td>
               <td class="date-cell">{s().date(row.date)}</td>
               <td class="bank-cell"><AccountName row={row} /></td>
-              <td class={`amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}>{row.amount >= 0 ? '+' : '−'} {s().number(Math.abs(row.amount))}</td>
+              <td class={`amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}><DirectionAmount store={props.store} value={row.amount} /></td>
               {categoryCell(item, () => s().draftFor(row).category, () => !!row.review)}
             </tr>;
           }}</For>

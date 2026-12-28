@@ -11,6 +11,7 @@ import { presetRange, type Preset } from './period';
 import { bankColors, defaultFilters, filterTransactions, distinct, groupChoices, monthlySeries, pageSize, paginate, summarize, type Draft, type Filters } from './transactions';
 import { createBudgets } from './budgets-store';
 import { createInsights } from './insights-store';
+import type { AnalysisView } from './chart-nav';
 import { isNeutralGroup, itemIds, listItems, neutralCategories, pairKey, pairTransfers, pairsById, type ListItem, type TransferPair } from './transfers';
 import { formatCount, formatDate, formatDay, formatMonth, formatNumber, formatTime } from './format';
 
@@ -69,6 +70,8 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   // Read synchronously so a phone never renders the desktop layout first.
   const [narrow, setNarrow] = createSignal(window.matchMedia(narrowQuery).matches);
   const [tab, setTab] = createSignal<Tab>('overview');
+  // The Overview chart tab. Memory only, so it survives the phone's bottom tabs and nothing is stored.
+  const [analysisView, setAnalysisView] = createSignal<AnalysisView>('monthly');
   const [confirmOpen, setConfirmOpen] = createSignal(false);
   const [visible, setVisible] = createSignal(pageSize);
   // Classification: raw workbook cells (to reclassify locally), the review filter and the batch selection.
@@ -502,7 +505,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
   return {
     ...i18n, number, count, date, day, monthName,
     spreadsheet, rememberSheet, setRememberSheet, token, transactions, filters, setFilter, setAccounts, toggleAccount, setPreset, setRange, periodText, clearFilters,
-    busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, confirmOpen,
+    busy, savingId, drafts, notice, noticeKind, dismissNotice, lastUpdated, narrow, tab, setTab, analysisView, setAnalysisView, confirmOpen,
     connected, accounts, categories, categorySuggestions, groupOptions, colors, filtered, totals, chart, insights, page, loadMore,
     visibleRows, lines, pairOf, reviewOnly, setReviewOnly, reviewCount, rulesEnabled, selecting, startSelecting, selected, selectedRows, selectedPairs, selectedLines, isSelected, toggleSelected, allShownSelected, selectAllShown, batchRule, saveBatch,
     neutralSuggestions, neutralGroupOptions, pairDraft, changePairDraft, discardPairDraft, savePair, hasDraft, sourceText, exportCsv,

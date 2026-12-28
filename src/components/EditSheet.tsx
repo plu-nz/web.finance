@@ -6,6 +6,7 @@ import { matchKey, ruleChoices } from '../rules';
 import { suggestFor } from '../review';
 import { CategoryOptions, GroupOptions } from './ClassifyFields';
 import { TransactionDetails } from './TransactionDetails';
+import { DirectionAmount } from './Amount';
 import { TransferSides, type Side } from './TransferSides';
 import { TransferTitle } from './TransferTitle';
 import { isBillCategory } from '../cards';
@@ -57,7 +58,7 @@ export function EditSheet(props: { store: FinanceStore; id: string; onClose: (sa
       <div class="edit-summary" tabindex="-1" data-plz-initial="">
         <strong>{current().description || '—'}</strong>
         <span>{s().date(current().date)} · <BankAccount row={current()} /></span>
-        <span class={`amount-cell ${current().amount >= 0 ? 'positive' : 'negative'}`}>{current().amount >= 0 ? '+' : '−'} {s().number(Math.abs(current().amount))}</span>
+        <span class={`amount-cell ${current().amount >= 0 ? 'positive' : 'negative'}`}><DirectionAmount store={props.store} value={current().amount} /></span>
       </div>
       <Show when={s().sourceText(current())}>{(text) => <p class="why-line"><span>{s().t('sourceTitle')}</span>{text()}</p>}</Show>
       <TransactionDetails store={props.store} row={current()} />

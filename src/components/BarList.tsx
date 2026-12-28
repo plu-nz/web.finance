@@ -5,7 +5,7 @@ export interface BarItem {
   id: string;
   label: JSX.Element;
   /** Value and share, already formatted. */
-  amountText: string;
+  amountText: JSX.Element;
   /** Bar length from 0 to 1. */
   ratio: number;
   color?: string;
@@ -14,7 +14,7 @@ export interface BarItem {
   current?: boolean;
   detail?: JSX.Element;
   /** A smaller bar per account inside a bank. */
-  sub?: Array<{ label: string; amountText: string; ratio: number }>;
+  sub?: Array<{ label: string; amountText: JSX.Element; ratio: number }>;
 }
 
 /** A refund can make a value zero or negative, which draws no bar. */
