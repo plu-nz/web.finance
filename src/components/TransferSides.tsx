@@ -3,7 +3,7 @@ import { Button } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
 import type { Transaction } from '../sheets';
 import type { TransferPair } from '../transfers';
-import { BankName } from './BankName';
+import { BankAccount } from './BankName';
 import { TransactionDetails } from './TransactionDetails';
 
 export type Side = 'out' | 'in';
@@ -24,7 +24,7 @@ function TransferSide(props: { store: FinanceStore; row: Transaction; side: Side
     <h3 id={heading}>{title()}</h3>
     <div class="edit-summary">
       <strong>{props.row.description || '—'}</strong>
-      <span>{s().date(props.row.date)} · <BankName name={props.row.account} color={props.row.color} />{props.row.accountLabel ? ` · ${props.row.accountLabel}` : ''}</span>
+      <span>{s().date(props.row.date)} · <BankAccount row={props.row} /></span>
     </div>
     <Show when={s().sourceText(props.row)}>{(text) => <p class="why-line"><span>{s().t('sourceTitle')}</span>{text()}</p>}</Show>
     <TransactionDetails store={props.store} row={props.row} />

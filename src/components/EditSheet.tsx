@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createSignal } from 'solid-js';
 import { Button, Sheet } from '@plunz/storybook';
 import type { FinanceStore } from '../finance-store';
-import { BankName } from './BankName';
+import { BankAccount } from './BankName';
 import { matchKey, ruleChoices } from '../rules';
 import { suggestFor } from '../review';
 import { CategoryOptions, GroupOptions } from './ClassifyFields';
@@ -49,7 +49,7 @@ export function EditSheet(props: { store: FinanceStore; id: string; onClose: (sa
       {/* Takes the initial focus, so the sheet opens at the top instead of scrolling to the first field. */}
       <div class="edit-summary" tabindex="-1" data-plz-initial="">
         <strong>{current().description || '—'}</strong>
-        <span>{s().date(current().date)} · <BankName name={current().account} color={current().color} />{current().accountLabel ? ` · ${current().accountLabel}` : ''}</span>
+        <span>{s().date(current().date)} · <BankAccount row={current()} /></span>
         <span class={`amount-cell ${current().amount >= 0 ? 'positive' : 'negative'}`}>{current().amount >= 0 ? '+' : '−'} {s().number(Math.abs(current().amount))}</span>
       </div>
       <Show when={s().sourceText(current())}>{(text) => <p class="why-line"><span>{s().t('sourceTitle')}</span>{text()}</p>}</Show>

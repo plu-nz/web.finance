@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SheetsError, createAdjustmentsSheet, dateCell, parseTransactions, saveAdjustment } from './sheets';
+import { SheetsError, createAdjustmentsSheet, dateCell, parseTransactions, parseWorkbook, saveAdjustment } from './sheets';
 
 const settings = { spreadsheetId: 'sheet-1', accessToken: 'secret-token' };
 const header = ['Transaction ID', 'Data', 'Mês (AAAA-MM)', 'Banco/Conexão', 'Descrição', 'Tipo Original', 'Operation Type', 'Contraparte', 'Documento', 'Cartão/Fatura', 'Valor com Sinal', 'Grupo', 'Categoria'];
@@ -127,5 +127,22 @@ describe('createAdjustmentsSheet', () => {
     expect(second[1].method).toBe('PUT');
     expect(second[0].searchParams.get('valueInputOption')).toBe('RAW');
     expect(JSON.parse(String(second[1].body)).values[0]).toEqual(['transaction_id', 'categoria', 'grupo', 'motivo', 'criado_em']);
+  });
+});
+
+describe('account colors', () => {
+  const parse = (contas: unknown[][]) => parseWorkbook({
+    transacoes: [['transaction_id', 'account_id', 'data', 'valor'], ['t', 'a', '2026-12-01', -1]],
+    contas, instituicoes: [['connection_id', 'nome', 'cor_clara', 'cor_escura'], ['c', 'Bank', '', '#FBEA68']],
+  }).rows[0];
+  const header = ['account_id', 'connection_id', 'apelido', 'cor_escura'];
+
+  it('reads the optional color of an account with a label', () => {
+    expect(parse([header, ['a', 'c', 'Invest', '#E5B520']])).toMatchObject({ account: 'Bank', color: '#fbea68', accountLabel: 'Invest', accountColor: '#e5b520' });
+  });
+  it('ignores a missing column, an invalid color and a color without a label', () => {
+    for (const contas of [[['account_id', 'connection_id', 'apelido'], ['a', 'c', 'Invest']], [header, ['a', 'c', 'Invest', 'yellow']], [header, ['a', 'c', '', '#E5B520']]]) {
+      expect(parse(contas).accountColor).toBeUndefined();
+    }
   });
 });

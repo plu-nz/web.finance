@@ -219,7 +219,6 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 }
 
 .bank-name { font-weight: 600; }
-.bank-cell small { color: var(--quiet); font-size: 9px; }
 
 .period-pills { display: flex; gap: 8px; margin: 0 -14px 6px; padding: 0 14px 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .period-pills::-webkit-scrollbar { display: none; }

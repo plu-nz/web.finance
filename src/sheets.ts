@@ -16,6 +16,8 @@ export interface Transaction {
   amount: number;
   /** Account nickname (`contas.apelido`), when it adds to the bank name. */
   accountLabel?: string;
+  /** The account's own color (`contas.cor_escura`), readable like the bank color; only set for an account with an `apelido`. */
+  accountColor?: string;
   /** Display name: company name from `empresas.razao_social`, or person name from `pessoas.nome`, when `documento_contraparte` matches. */
   counterparty?: string;
   /** Bank name color: a validated `#rrggbb` that is readable on the dark interface. */
@@ -212,9 +214,9 @@ export function parseWorkbook(tabs: Tabs): Workbook {
   if (missing.length) throw new SheetsError('MISSING_HEADERS', missing);
 
   const banks = institutions(tabs.instituicoes);
-  const accounts = new Map<string, { connection: string; label: string; card: boolean }>();
+  const accounts = new Map<string, { connection: string; label: string; color: string; card: boolean }>();
   for (const row of table(tabs.contas ?? [], true)) {
-    accounts.set(keyOf(row.account_id), { connection: keyOf(row.connection_id), label: cellText(row.apelido), card: plain(row.tipo) === 'cartao' });
+    accounts.set(keyOf(row.account_id), { connection: keyOf(row.connection_id), label: cellText(row.apelido), color: readableColor(row.cor_escura), card: plain(row.tipo) === 'cartao' });
   }
   const companies = new Map<string, string>();
   for (const row of table(tabs.empresas ?? [], true)) {
@@ -245,6 +247,7 @@ export function parseWorkbook(tabs: Tabs): Workbook {
     if (partyName) item.counterparty = partyName;
     if (account?.label && account.label !== name) item.accountLabel = account.label;
     if (bank?.color) item.color = bank.color;
+    if (account?.label && account.color) item.accountColor = account.color;
     const accountId = cellText(row.account_id), cardFinal = cellText(row.cartao_final);
     if (accountId) item.accountId = accountId;
     if (cardFinal) item.cardFinal = cardFinal;

@@ -2,7 +2,7 @@ import { For, Show } from 'solid-js';
 import type { FinanceStore } from '../finance-store';
 import { groupByDay } from '../transactions';
 import { EditSheet } from './EditSheet';
-import { BankName } from './BankName';
+import { AccountName } from './BankName';
 import { LoadMore } from './LoadMore';
 import { createEditOpener } from './edit-opener';
 import { TransferTitle } from './TransferTitle';
@@ -24,7 +24,7 @@ export function TransactionList(props: { store: FinanceStore }) {
   const rowLine = (item: ListItem, row: Transaction) => <button type="button" class="tx-row" data-tx-id={row.id} {...action(item, row.description)} onClick={() => press(item, row.id)}>
     <strong class="tx-row-title">{check(item)}{row.description || '—'}</strong>
     <span class={`tx-row-amount amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}>{row.amount >= 0 ? '+' : '−'} {s().number(Math.abs(row.amount))}</span>
-    <span class="tx-row-meta"><BankName name={row.account} color={row.color} />{row.accountLabel ? ` · ${row.accountLabel}` : ''} · {s().drafts()[row.id]?.category ?? row.category}<Show when={row.review}> · <em class="review-tag">{s().t('reviewBadge')}</em></Show></span>
+    <span class="tx-row-meta"><AccountName row={row} /> · {s().drafts()[row.id]?.category ?? row.category}<Show when={row.review}> · <em class="review-tag">{s().t('reviewBadge')}</em></Show></span>
     {pending(item)}
   </button>;
   const transferLine = (item: ListItem, pair: TransferPair) => {
