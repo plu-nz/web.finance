@@ -8,6 +8,7 @@ import { CategoryOptions, GroupOptions } from './ClassifyFields';
 import { TransactionDetails } from './TransactionDetails';
 import { TransferSides, type Side } from './TransferSides';
 import { TransferTitle } from './TransferTitle';
+import { isBillCategory } from '../cards';
 import { pairKey } from '../transfers';
 import { transferAmountClass } from './transfer-label';
 
@@ -22,6 +23,11 @@ export function EditSheet(props: { store: FinanceStore; id: string; onClose: (sa
   const [side, setSide] = createSignal<Side | ''>('');
   const shownId = () => { const current = pair(), alone = side(); return current && alone ? current[alone].id : props.id; };
   const transfer = () => side() ? undefined : pair();
+  const titleKey = () => {
+    const current = transfer();
+    if (!current) return 'transactionDetails';
+    return isBillCategory(current.out.category) ? 'billPaymentDetails' : 'transferDetails';
+  };
   const row = () => s().transactions().find((item) => item.id === shownId());
   const error = () => s().noticeKind() === 'error' ? s().notice() : '';
   // Optional rule: create it from this correction. The choice resets for each transaction.
@@ -37,7 +43,7 @@ export function EditSheet(props: { store: FinanceStore; id: string; onClose: (sa
   }
   const choices = () => { const current = row(); return current && s().rulesEnabled() ? ruleChoices(current) : []; };
   const suggestion = () => { const current = row(); return current ? suggestFor(s().transactions(), current) : null; };
-  return <Sheet open={props.id !== '' && row() !== undefined} title={s().t(transfer() ? 'transferDetails' : 'transactionDetails')} closeLabel={s().t('closeSheet')} onClose={() => props.onClose()}
+  return <Sheet open={props.id !== '' && row() !== undefined} title={s().t(titleKey())} closeLabel={s().t('closeSheet')} onClose={() => props.onClose()}
     footer={<Show when={transfer()} fallback={<Show when={row()}>{(current) => <>
       <Show when={s().drafts()[current().id]}><Button variant="ghost" class="sheet-secondary" onClick={() => s().discardDraft(current())}>{s().t('discard')}</Button></Show>
       <Button class="sheet-primary" disabled={s().savingId() === current().id} onClick={() => { const id = current().id; void s().save(current(), { rule: makeRule() ? choices()[ruleField()] : undefined }).then((saved) => { if (saved) props.onClose(id); }); }}>{s().savingId() === current().id ? s().t('saving') : s().t('save')}</Button>
