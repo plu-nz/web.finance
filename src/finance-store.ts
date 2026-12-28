@@ -109,7 +109,7 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
 
   const number = (value: number) => formatNumber(locale(), value);
   const count = (value: number) => formatCount(locale(), value);
-  const date = (value: string) => formatDate(locale(), value);
+  const date = (value: string) => formatDate(value);
   const day = (value: string) => formatDay(locale(), value);
   const monthName = (value: string) => formatMonth(locale(), value);
 
@@ -465,14 +465,18 @@ export function createFinanceStore(i18n: ReturnType<typeof useLocale>) {
     finally { setSavingId(''); }
   }
   const sourceKeys = { adjustment: 'sourceAdjustment', rule: 'sourceRule', cnae: 'sourceCnae', person: 'sourcePerson', fallback: 'sourceFallback', legacy: 'sourceLegacy', billPayment: 'sourceBillPayment', billUncovered: 'sourceBillUncovered', cardCredit: 'sourceCardCredit', refund: 'sourceRefund' } as const satisfies Record<SourceKind, Parameters<typeof t>[0]>;
-  /** "Rule: #10 mcc igual 5411", localized label plus workbook detail. Empty when the row has no source. */
-  function sourceText(row: Transaction): string {
+  /**
+   * "Rule: #10 mcc igual 5411", localized label plus workbook detail. Empty when the row has no source. The date that
+   * leads an adjustment note is shown like every other date, unless the CSV asks for it as written.
+   */
+  function sourceText(row: Transaction, noteDate = date): string {
     if (!row.source) return '';
     const label = t(row.source.kind === 'refund' && !row.refund ? 'sourceCardReturn' : sourceKeys[row.source.kind]);
-    return row.source.detail ? `${label}: ${row.source.detail}` : label;
+    const detail = row.source.kind === 'adjustment' ? row.source.detail.replace(/^\d{4}-\d{2}-\d{2}/, noteDate) : row.source.detail;
+    return detail ? `${label}: ${detail}` : label;
   }
   function exportCsv() {
-    const csv = toCsv(visibleRows(), { headers: [t('date'), t('description'), t('csvMerchant'), t('csvBank'), t('csvAccount'), t('amount'), t('category'), t('group'), t('csvSource')], source: sourceText });
+    const csv = toCsv(visibleRows(), { headers: [t('date'), t('description'), t('csvMerchant'), t('csvBank'), t('csvAccount'), t('amount'), t('category'), t('group'), t('csvSource')], source: (row) => sourceText(row, (iso) => iso) });
     downloadText(`finance-${isoDay()}.csv`, csv);
   }
 

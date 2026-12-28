@@ -5,10 +5,11 @@ export function formatNumber(locale: string, value: number): string {
 export function formatCount(locale: string, value: number): string {
   return new Intl.NumberFormat(locale).format(value);
 }
-export function formatDate(locale: string, value: string): string {
+/** `dd/mm/yyyy` in every language, read in UTC so the day never shifts. */
+export function formatDate(value: string): string {
   if (!value) return '—';
   const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) ? '—' : new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(parsed);
+  return Number.isNaN(parsed.getTime()) ? '—' : parsed.toISOString().slice(0, 10).split('-').reverse().join('/');
 }
 export function formatMonth(locale: string, value: string): string {
   const parsed = new Date(`${value}-01T00:00:00Z`);

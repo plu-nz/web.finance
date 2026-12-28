@@ -11,9 +11,10 @@ describe('formatters', () => {
     expect(formatNumber('pt', 10)).not.toMatch(/R\$|\$|€/);
   });
   it('formats dates in UTC and falls back to a dash', () => {
-    expect(formatDate('en', '2026-03-10')).toBe('Mar 10, 2026');
-    expect(formatDate('en', '')).toBe('—');
-    expect(formatDate('en', 'nope')).toBe('—');
+    expect(formatDate('2026-03-05')).toBe('05/03/2026');
+    expect(formatDate('2026-12-31')).toBe('31/12/2026');
+    expect(formatDate('')).toBe('—');
+    expect(formatDate('nope')).toBe('—');
   });
   it('formats months and keeps unparsable values', () => {
     expect(formatMonth('en', '2026-03')).toBe('Mar 26');

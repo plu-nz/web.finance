@@ -39,7 +39,7 @@ const translations = {
     // Card accounting
     chooseCategory: 'Choose a category', sourceBillPayment: 'Card bill payment, purchases already counted', sourceBillUncovered: 'Card bill payment without imported purchases, counted as spending', sourceCardCredit: 'Card cashback or points, not counted', sourceCardReturn: 'Card refund', sourceRefund: 'Refund, deducted from spending',
     // Own-account transfers
-    transferDetails: 'Transfer details', transferName: 'Transfer from {from} to {to}', transferOut: 'Money out', transferIn: 'Money in', editOnlyThis: 'Edit only this one', backToTransfer: 'Back to the transfer', batchTransferHint: 'A transfer between your accounts is selected, so only categories that are neither income nor spending are offered.',
+    transferDetails: 'Transfer details', transferDescription: 'Transfer between accounts', billPaymentDescription: 'Card bill payment', transferName: '{description}, from {from} to {to}', transferOut: 'Money out', transferIn: 'Money in', editOnlyThis: 'Edit only this one', backToTransfer: 'Back to the transfer', batchTransferHint: 'A transfer between your accounts is selected, so only categories that are neither income nor spending are offered.',
     // Transaction details
     detailCounterparty: 'Counterparty', detailDocument: 'Counterparty document', detailType: 'Operation type', detailCard: 'Card ending in', detailInstallment: 'Installment', detailBillDue: 'Bill due date', detailRefund: 'Refund', detailRefundValue: 'Deducted from spending', detailId: 'Transaction ID',
   },
@@ -79,7 +79,7 @@ const translations = {
     // Card accounting
     chooseCategory: 'Escolha uma categoria', sourceBillPayment: 'Pagamento de fatura, compras já contadas', sourceBillUncovered: 'Pagamento de fatura sem compras importadas, contado como gasto', sourceCardCredit: 'Cashback ou pontos do cartão, não contado', sourceCardReturn: 'Estorno no cartão', sourceRefund: 'Estorno, descontado dos gastos',
     // Own-account transfers
-    transferDetails: 'Detalhes da transferência', transferName: 'Transferência de {from} para {to}', transferOut: 'Saída', transferIn: 'Entrada', editOnlyThis: 'Editar só esta', backToTransfer: 'Voltar à transferência', batchTransferHint: 'Há uma transferência entre suas contas na seleção, então só aparecem categorias que não são entrada nem gasto.',
+    transferDetails: 'Detalhes da transferência', transferDescription: 'Transferência entre contas', billPaymentDescription: 'Pagamento de fatura', transferName: '{description}, de {from} para {to}', transferOut: 'Saída', transferIn: 'Entrada', editOnlyThis: 'Editar só esta', backToTransfer: 'Voltar à transferência', batchTransferHint: 'Há uma transferência entre suas contas na seleção, então só aparecem categorias que não são entrada nem gasto.',
     // Transaction details
     detailCounterparty: 'Contraparte', detailDocument: 'Documento da contraparte', detailType: 'Tipo de operação', detailCard: 'Final do cartão', detailInstallment: 'Parcela', detailBillDue: 'Vencimento da fatura', detailRefund: 'Estorno', detailRefundValue: 'Descontado dos gastos', detailId: 'ID da movimentação',
   },
@@ -119,7 +119,7 @@ const translations = {
     // Card accounting
     chooseCategory: 'Elige una categoría', sourceBillPayment: 'Pago de la tarjeta, compras ya contadas', sourceBillUncovered: 'Pago de la tarjeta sin compras importadas, contado como gasto', sourceCardCredit: 'Cashback o puntos de la tarjeta, no contado', sourceCardReturn: 'Reembolso en la tarjeta', sourceRefund: 'Reembolso, descontado de los gastos',
     // Own-account transfers
-    transferDetails: 'Detalles de la transferencia', transferName: 'Transferencia de {from} a {to}', transferOut: 'Salida', transferIn: 'Entrada', editOnlyThis: 'Editar solo esta', backToTransfer: 'Volver a la transferencia', batchTransferHint: 'Hay una transferencia entre tus cuentas en la selección, así que solo aparecen categorías que no son ingreso ni gasto.',
+    transferDetails: 'Detalles de la transferencia', transferDescription: 'Transferencia entre cuentas', billPaymentDescription: 'Pago de tarjeta', transferName: '{description}, de {from} a {to}', transferOut: 'Salida', transferIn: 'Entrada', editOnlyThis: 'Editar solo esta', backToTransfer: 'Volver a la transferencia', batchTransferHint: 'Hay una transferencia entre tus cuentas en la selección, así que solo aparecen categorías que no son ingreso ni gasto.',
     // Transaction details
     detailCounterparty: 'Contraparte', detailDocument: 'Documento de la contraparte', detailType: 'Tipo de operación', detailCard: 'Terminación de la tarjeta', detailInstallment: 'Cuota', detailBillDue: 'Vencimiento de la factura', detailRefund: 'Reembolso', detailRefundValue: 'Descontado de los gastos', detailId: 'ID del movimiento',
   },

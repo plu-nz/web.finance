@@ -11,7 +11,7 @@
 - [installments.ts](installments.ts) projects the remaining installments into future months and cards; [installments.test.ts](installments.test.ts) covers it; [planning-sheets.test.ts](planning-sheets.test.ts) covers the `orcamentos` request bodies and parsing.
 - [styles/](styles/README.md) holds feature stylesheets next to `style.css`.
 - [chart-nav.ts](chart-nav.ts) picks the month a keyboard key moves to in the monthly chart; [chart-nav.test.ts](chart-nav.test.ts) covers it.
-- [format.ts](format.ts) formats numbers, dates and months for the active locale; [format.test.ts](format.test.ts) covers it.
+- [format.ts](format.ts) formats numbers and months for the active locale, and dates as `dd/mm/yyyy`; [format.test.ts](format.test.ts) covers it.
 - [components/](components/README.md) holds the presentational components, including the phone sheets and tabs.
 - [sheets.ts](sheets.ts) detects the workbook layout, maps `transacoes` (or legacy `classificado`) to transactions and calls the Google Sheets REST API; [classify.ts](classify.ts) classifies transactions from `ajustes`, `regras`, `pessoas` and the fallback; [cells.ts](cells.ts) normalizes raw cell values; [colors.ts](colors.ts) validates bank colors and adjusts their contrast; [workbook.test.ts](workbook.test.ts) covers them.
 - [rules.ts](rules.ts) picks the priority and builds the `regras` row for a rule created from a correction; [review.ts](review.ts) finds rows to review and suggests from history; [export.ts](export.ts) builds the CSV export; [classification.test.ts](classification.test.ts) covers them with source attribution and the write requests.

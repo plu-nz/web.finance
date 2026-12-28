@@ -97,7 +97,8 @@ button, input, select { font: inherit; }
 table { width: 100%; border-collapse: collapse; }
 th { padding: 9px 7px; border-bottom: 1px solid var(--border); color: var(--quiet); font-size: 9px; font-weight: 650; letter-spacing: .65px; text-align: left; text-transform: uppercase; white-space: nowrap; }
 td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); font-size: 10px; }
-.description-cell { width: 34%; min-width: 130px; }
+.description-cell { width: 30%; min-width: 130px; }
+.bank-cell { width: 24%; }
 .tx-line { cursor: pointer; }
 .tx-line:hover { background: var(--surface-soft); }
 .tx-line .tx-row-pending { margin-left: 6px; font-size: 10px; white-space: nowrap; }
@@ -153,7 +154,7 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .tx-details dt { color: var(--quiet); }
 .tx-details dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .transfer-amount { color: var(--text); }
-.tx-row-title.is-transfer { white-space: normal; overflow-wrap: anywhere; }
+.tx-row-title.is-transfer, .tx-row-meta.is-transfer { white-space: normal; overflow-wrap: anywhere; }
 .transfer-side { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
 .transfer-side h3 { margin: 0; color: var(--text); font-size: 14px; }
 .transfer-edit, .transfer-back { justify-self: start; align-self: flex-start; min-height: var(--touch); }

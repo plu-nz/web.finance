@@ -1,9 +1,16 @@
 import { sideName } from '../account-name';
+import { isBillCategory } from '../cards';
 import type { FinanceStore } from '../finance-store';
 import type { TransferPair } from '../transfers';
 
-/** "Transfer from A to B, 100.00", for accessible names. */
+/** The fixed description of a transfer line; a card bill payment says so, because it is not a plain transfer. */
+export function transferDescription(store: FinanceStore, pair: TransferPair): string {
+  return store.t(isBillCategory(pair.out.category) ? 'billPaymentDescription' : 'transferDescription');
+}
+
+/** "Transfer between accounts, from A to B, 100.00", for accessible names. */
 export function transferName(store: FinanceStore, pair: TransferPair): string {
-  const name = store.t('transferName').replace('{from}', () => sideName(pair, pair.out).name || '—').replace('{to}', () => sideName(pair, pair.in).name || '—');
+  const name = store.t('transferName').replace('{description}', () => transferDescription(store, pair))
+    .replace('{from}', () => sideName(pair, pair.out).name || '—').replace('{to}', () => sideName(pair, pair.in).name || '—');
   return `${name}, ${store.number(Math.abs(pair.out.amount))}`;
 }

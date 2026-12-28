@@ -6,7 +6,7 @@ import { AccountName } from './BankName';
 import { LoadMore } from './LoadMore';
 import { createEditOpener } from './edit-opener';
 import { TransferTitle } from './TransferTitle';
-import { transferName } from './transfer-label';
+import { transferDescription, transferName } from './transfer-label';
 import type { ListItem, TransferPair } from '../transfers';
 import type { Transaction } from '../sheets';
 
@@ -33,9 +33,9 @@ export function TransactionList(props: { store: FinanceStore }) {
     // The visible row is read as one sentence, so the arrow has words.
     const label = () => [transferName(props.store, pair), category(), review() ? s().t('reviewBadge') : '', s().hasDraft(item) ? s().t('pending') : ''].filter(Boolean).join(', ');
     return <button type="button" class="tx-row" data-tx-id={pair.out.id} data-tx-in={pair.in.id} {...action(item, label(), label())} onClick={() => press(item, pair.out.id)}>
-      <strong class="tx-row-title is-transfer">{check(item)}<TransferTitle pair={pair} /></strong>
+      <strong class="tx-row-title is-transfer">{check(item)}{transferDescription(props.store, pair)}</strong>
       <span class="tx-row-amount amount-cell transfer-amount">{s().number(Math.abs(pair.out.amount))}</span>
-      <span class="tx-row-meta">{category()}<Show when={review()}> · <em class="review-tag">{s().t('reviewBadge')}</em></Show></span>
+      <span class="tx-row-meta is-transfer"><TransferTitle pair={pair} /> · {category()}<Show when={review()}> · <em class="review-tag">{s().t('reviewBadge')}</em></Show></span>
       {pending(item)}
     </button>;
   };
