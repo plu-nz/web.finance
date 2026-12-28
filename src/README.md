@@ -22,7 +22,7 @@
 - [details.ts](details.ts) lists the transaction fields the details sheet shows; [details.test.ts](details.test.ts) covers it.
 - [locale.ts](locale.ts) contains localized product copy and system-language detection.
 - [locale-preference.ts](locale-preference.ts) reads and writes the shared PLUNZ locale cookie and local fallback.
-- [insights.ts](insights.ts) holds the pure Overview insight math (category totals, comparisons with the previous and the three earlier equal-length periods, reserve and invested nets, bank breakdown, daily heatmap, top recipients and money flow); [insights-store.ts](insights-store.ts) derives them from the filters; [insights-format.ts](insights-format.ts) formats percentages, deltas and unsigned amounts; [insights.test.ts](insights.test.ts) covers them.
+- [insights.ts](insights.ts) holds the pure Overview insight math (category totals, comparisons with the previous and the three earlier equal-length periods, reserve and invested nets, bank breakdown, daily heatmap, top recipients and money flow, with its layout and its top-to-bottom steps); [insights-store.ts](insights-store.ts) derives them from the filters; [insights-format.ts](insights-format.ts) formats percentages, deltas and unsigned amounts; [insights.test.ts](insights.test.ts) covers them.
 - [style.css](style.css) contains responsive Finance styles layered over the shared Tinta design system.
 - [main.tsx](main.tsx) mounts the SolidJS application.
 - [env.d.ts](env.d.ts) defines Vite environment and Google Identity Services browser types.

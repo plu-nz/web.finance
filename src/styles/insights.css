@@ -89,6 +89,21 @@ button.heat-cell { cursor: pointer; }
 [data-tone="red"] { --tone: #eb6263; }
 [data-tone="gray"] { --tone: #858585; }
 
+.flow-step { position: relative; padding-left: 18px; }
+.flow-step h3 { margin: 0; padding-top: 4px; color: var(--text); font-size: 14px; }
+/* A line down the gutter joins the steps, with an arrow into the next one. */
+.flow-rail { position: absolute; top: 8px; bottom: 6px; left: 4px; border-left: 1px solid var(--muted); }
+.flow-step:last-child .flow-rail { display: none; }
+.flow-rail::after { position: absolute; bottom: 0; left: -4px; width: 5px; height: 5px; border-right: 1px solid var(--muted); border-bottom: 1px solid var(--muted); content: ""; transform: rotate(45deg); }
+.flow-total p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin: 10px 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); }
+.flow-total p span { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.flow-total strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+/* Sub bars indent their text only: a narrower track would break the shared scale. */
+.flow-steps .bar-sub { margin-left: 0; }
+.flow-steps .bar-sub .bar-head { padding-left: 14px; }
+.flow-steps .bar-sub .bar-name, .flow-steps .bar-sub .bar-value { font-size: 12px; }
+.flow-steps .bar-fill { min-width: 2px; background: var(--tone); }
+
 .alt-table { margin-top: 6px; }
 .alt-table summary { display: flex; min-height: 44px; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer; }
 .alt-scroll { max-height: 320px; overflow: auto; }

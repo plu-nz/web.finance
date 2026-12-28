@@ -38,7 +38,7 @@ const translations = {
     showAll: 'Show all', showLess: 'Show less', spendingByBank: 'Spending by bank', topDestinations: 'Where the money goes', showTable: 'Show as table',
     dailySpending: 'Daily spending', heatNone: 'no spending', heatLast12: 'Last 12 months', heatLess: 'Less', heatMore: 'More',
     flowTitle: 'Money flow', flowOther: 'Other', flowReserveOut: 'Savings withdrawn', flowInvestedOut: 'Investments withdrawn', flowDeficit: 'Deficit', flowTotal: 'Total', flowLeft: 'Unallocated',
-    flowFrom: 'From', flowTo: 'To', noFlow: 'No money moved in this period.',
+    flowFrom: 'From', flowTo: 'To', noFlow: 'No money moved in this period.', flowCameIn: 'Came in', flowWentTo: 'Where it went',
     analysisViews: 'Chart views', tabMonthly: 'Monthly', tabCategories: 'Categories', tabBanks: 'Banks', tabDaily: 'Daily', tabDestinations: 'Destinations', tabFlow: 'Flow',
     periodSpending: 'Total spending', otherDestinations: 'Other destinations', excessRefunds: 'Refunds beyond purchases', flowRefunds: 'Refunds', negativeValue: 'negative',
     // Card accounting
@@ -83,7 +83,7 @@ const translations = {
     showAll: 'Ver todas', showLess: 'Ver menos', spendingByBank: 'Gastos por banco', topDestinations: 'Para onde vai o dinheiro', showTable: 'Ver como tabela',
     dailySpending: 'Gastos por dia', heatNone: 'sem gastos', heatLast12: 'Últimos 12 meses', heatLess: 'Menos', heatMore: 'Mais',
     flowTitle: 'Fluxo do dinheiro', flowOther: 'Outros', flowReserveOut: 'Reserva retirada', flowInvestedOut: 'Investimentos resgatados', flowDeficit: 'Déficit', flowTotal: 'Total', flowLeft: 'Sem destino',
-    flowFrom: 'De', flowTo: 'Para', noFlow: 'Nenhum dinheiro se moveu neste período.',
+    flowFrom: 'De', flowTo: 'Para', noFlow: 'Nenhum dinheiro se moveu neste período.', flowCameIn: 'Entrou', flowWentTo: 'Para onde foi',
     analysisViews: 'Visões dos gráficos', tabMonthly: 'Mensal', tabCategories: 'Categorias', tabBanks: 'Bancos', tabDaily: 'Diário', tabDestinations: 'Destinos', tabFlow: 'Fluxo',
     periodSpending: 'Total de gastos', otherDestinations: 'Outros destinos', excessRefunds: 'Estornos acima das compras', flowRefunds: 'Estornos', negativeValue: 'negativo',
     // Card accounting
@@ -128,7 +128,7 @@ const translations = {
     showAll: 'Ver todas', showLess: 'Ver menos', spendingByBank: 'Gastos por banco', topDestinations: 'Para onde vai o dinheiro', showTable: 'Ver como tabela',
     dailySpending: 'Gastos por día', heatNone: 'sin gastos', heatLast12: 'Últimos 12 meses', heatLess: 'Menos', heatMore: 'Más',
     flowTitle: 'Flujo del dinero', flowOther: 'Otros', flowReserveOut: 'Reserva retirada', flowInvestedOut: 'Inversiones retiradas', flowDeficit: 'Déficit', flowTotal: 'Total', flowLeft: 'Sin asignar',
-    flowFrom: 'De', flowTo: 'A', noFlow: 'No se movió dinero en este período.',
+    flowFrom: 'De', flowTo: 'A', noFlow: 'No se movió dinero en este período.', flowCameIn: 'Entró', flowWentTo: 'A dónde fue',
     analysisViews: 'Vistas de gráficos', tabMonthly: 'Mensual', tabCategories: 'Categorías', tabBanks: 'Bancos', tabDaily: 'Diario', tabDestinations: 'Destinos', tabFlow: 'Flujo',
     periodSpending: 'Total de gastos', otherDestinations: 'Otros destinos', excessRefunds: 'Reembolsos por encima de las compras', flowRefunds: 'Reembolsos', negativeValue: 'negativo',
     // Card accounting

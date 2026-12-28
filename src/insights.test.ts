@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from './sheets';
-import { buildFlow, categoryBreakdown, cleanDescription, compareTotals, comparisonWindows, counterpartyName, dailyHeatmap, delta, flowTotals, heatmapWindow, layoutFlow, moveHeat, shiftRange, spendingByBank, spendingByCategory, topCounterparties } from './insights';
+import { buildFlow, flowSteps, categoryBreakdown, cleanDescription, compareTotals, comparisonWindows, counterpartyName, dailyHeatmap, delta, flowTotals, heatmapWindow, layoutFlow, moveHeat, shiftRange, spendingByBank, spendingByCategory, topCounterparties } from './insights';
 import { parseWorkbook } from './sheets';
 import { describeDelta, keptText, spentText } from './insights-format';
 import { summarize } from './transactions';
@@ -297,5 +297,45 @@ describe('amounts without signs', () => {
     expect(keptText(10, number)).toBe('10.00');
     expect(keptText(-10, number)).toBe('−\u00a010.00');
     expect(keptText(-0, number)).toBe('0.00');
+  });
+});
+
+describe('the flow read as steps', () => {
+  const spend = (id: string, group: string, category: string, value: number) => tx(id, { group, category, amount: -value });
+  const receive = (id: string, category: string, value: number) => tx(id, { group: 'Entrada', category, amount: value });
+  const read = (rows: Parameters<typeof buildFlow>[0]) => flowSteps(buildFlow(rows)!);
+  const total = (steps: { value: number }[]) => Math.round(steps.reduce((sum, step) => sum + step.value, 0) * 100) / 100;
+  const kinds = (steps: { node: { kind: string } }[]) => steps.map((step) => step.node.kind);
+
+  it('adds up to the pool on both sides, largest first with what was left last', () => {
+    const { pool, sources, uses } = read([receive('a', 'Freela', 200), receive('b', 'Salário', 800), spend('c', 'Gasto', 'Mercado', 100), spend('d', 'Gasto', 'Lazer', 50)]);
+    expect(pool.value).toBe(1000);
+    expect(total(sources)).toBe(1000);
+    expect(total(uses)).toBe(1000);
+    expect(sources.map((step) => [step.node.name, step.share])).toEqual([['Salário', .8], ['Freela', .2]]);
+    expect(kinds(uses)).toEqual(['group', 'left']);
+    expect(uses[0].children.map((child) => [child.node.name, child.value, child.share])).toEqual([['Mercado', 100, .1], ['Lazer', 50, .05]]);
+    expect(uses[1].children).toEqual([]);
+  });
+  it('shows a category under each group with that group\'s amount', () => {
+    const { uses } = read([receive('a', 'Salário', 500), spend('b', 'Gasto', 'Mercado', 100), spend('c', 'Compra no cartão', 'Mercado', 40)]);
+    expect(uses.filter((step) => step.node.kind === 'group').map((step) => [step.node.name, step.children.map((child) => [child.node.name, child.value])]))
+      .toEqual([['Gasto', [['Mercado', 100]]], ['Compra no cartão', [['Mercado', 40]]]]);
+  });
+  it('covers a shortfall with a deficit and leaves nothing over', () => {
+    const { pool, sources, uses } = read([receive('a', 'Salário', 100), spend('b', 'Gasto', 'Mercado', 300)]);
+    expect(pool.value).toBe(300);
+    expect(sources.map((step) => [step.node.kind, step.value])).toEqual([['deficit', 200], ['income', 100]]);
+    expect(kinds(uses)).toEqual(['group']);
+  });
+  it('lists refunds and withdrawals as sources', () => {
+    const { sources, uses } = read([
+      tx('a', { group: 'Compra no cartão', category: 'Loja', amount: 30, refund: true }),
+      tx('b', { group: 'Reserva', category: 'Reserva', amount: 70 }),
+      tx('c', { group: 'Investimento', category: 'CDB', amount: 90 }),
+      spend('d', 'Gasto', 'Mercado', 190),
+    ]);
+    expect(sources.map((step) => [step.node.kind, step.value])).toEqual([['investedOut', 90], ['reserveOut', 70], ['refunds', 30]]);
+    expect(total(uses)).toBe(total(sources));
   });
 });

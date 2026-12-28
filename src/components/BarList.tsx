@@ -9,6 +9,8 @@ export interface BarItem {
   /** Bar length from 0 to 1. */
   ratio: number;
   color?: string;
+  /** Names a tone of the stylesheet for the row and its sub bars. */
+  tone?: string;
   /** Makes the whole row a button. */
   onSelect?: () => void;
   current?: boolean;
@@ -31,7 +33,7 @@ export function BarList(props: { label: string; items: BarItem[]; limit: number;
   </>;
   return <>
     <ul class="bar-list" aria-label={props.label}>
-      <For each={shown()} keyed={(item) => item.id}>{(item) => <li>
+      <For each={shown()} keyed={(item) => item.id}>{(item) => <li data-tone={item().tone}>
         <Show when={item().onSelect} fallback={<div class="bar-row">{body(item())}</div>}>
           <button type="button" class="bar-row bar-button" aria-current={item().current ? 'true' : undefined} onClick={() => item().onSelect?.()}>{body(item())}</button>
         </Show>

@@ -337,6 +337,28 @@ export function buildFlow(rows: Transaction[], summary?: SummaryMap, incomeTop =
   return { nodes, links: finalLinks };
 }
 
+export interface FlowStep { node: FlowNode; value: number; share: number; children: FlowStep[] }
+/**
+ * The same flow read top to bottom: what came in, the pool, and where it went with each spending group's categories.
+ * Shares are of the pool. Each list runs largest first, with what was left over at the end.
+ */
+export function flowSteps(flow: Flow): { pool: FlowNode; sources: FlowStep[]; uses: FlowStep[] } {
+  const byId = new Map(flow.nodes.map((node) => [node.id, node]));
+  const pool = byId.get('pool')!;
+  const rank = (step: FlowStep) => step.node.kind === 'left' ? 1 : 0;
+  const steps = (links: FlowLink[], end: 'source' | 'target'): FlowStep[] => links
+    .map((item) => ({
+      node: byId.get(item[end])!, value: item.value, share: item.value / pool.value,
+      children: end === 'target' ? steps(flow.links.filter((next) => next.source === item.target), 'target') : [],
+    }))
+    .sort((a, b) => rank(a) - rank(b) || b.value - a.value);
+  return {
+    pool,
+    sources: steps(flow.links.filter((item) => item.target === pool.id), 'source'),
+    uses: steps(flow.links.filter((item) => item.source === pool.id), 'target'),
+  };
+}
+
 export interface LaidNode extends FlowNode { x: number; y: number; height: number }
 export interface LaidLink extends FlowLink { path: string; width: number }
 /** Positions a flow in a `width` by `height` box: one column per used level, nodes centered in their column, ribbons as curves. */
