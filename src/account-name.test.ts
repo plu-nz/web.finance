@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountName, sideName } from './account-name';
+import { accountName, sideName, transferSides } from './account-name';
 import type { Transaction } from './sheets';
 
 const row = (extra: Partial<Transaction> = {}): Transaction => ({ id: 'r', date: '2026-12-01', month: '2026-12', account: 'Bank', description: '', type: '', group: '', category: '', amount: -1, color: '#aaaaaa', ...extra });
@@ -30,5 +30,22 @@ describe('sideName', () => {
     const pair = { out: row({ account: 'Other', accountLabel: 'Checking' }), in: own };
     expect(sideName(pair, pair.out)).toEqual({ name: 'Other', color: '#aaaaaa' });
     expect(sideName(pair, pair.in)).toEqual({ name: 'Invest', color: '#bbbbbb' });
+  });
+});
+
+describe('card bill payments', () => {
+  const bill = (extra: Partial<Transaction> = {}) => row({ category: 'Fatura', ...extra });
+  it('shows one bank name, without the account labels', () => {
+    const pair = { out: bill({ accountLabel: 'Bank conta' }), in: bill({ accountLabel: 'Bank cartão' }) };
+    expect(transferSides(pair)).toEqual([{ name: 'Bank', color: '#aaaaaa' }]);
+  });
+  it('shows both sides when their names differ', () => {
+    const pair = { out: bill({ accountLabel: 'Invest', accountColor: '#bbbbbb' }), in: bill({ accountLabel: 'Bank cartão' }) };
+    expect(transferSides(pair).map((side) => side.name)).toEqual(['Invest', 'Bank']);
+    expect(transferSides({ out: bill(), in: bill({ account: 'Other' }) }).map((side) => side.name)).toEqual(['Bank', 'Other']);
+  });
+  it('goes by the saved category of the paying side', () => {
+    expect(transferSides({ out: row({ category: 'Fatura de cartão' }), in: row() })).toHaveLength(1);
+    expect(transferSides({ out: row({ category: 'Transferências' }), in: row() })).toHaveLength(2);
   });
 });

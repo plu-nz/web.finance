@@ -5,7 +5,7 @@ import { LoadMore } from './LoadMore';
 import { EditSheet } from './EditSheet';
 import { createEditOpener } from './edit-opener';
 import { TransferTitle } from './TransferTitle';
-import { transferDescription, transferName } from './transfer-label';
+import { transferAmountClass, transferDescription, transferName } from './transfer-label';
 import type { ListItem, TransferPair } from '../transfers';
 
 /**
@@ -31,7 +31,7 @@ export function TransactionTable(props: { store: FinanceStore }) {
     <td class="description-cell"><button type="button" class="tx-name" data-tx-id={pair.out.id} data-tx-in={pair.in.id} aria-haspopup="dialog" aria-label={transferName(props.store, pair)} onClick={() => edit(pair.out.id)}>{transferDescription(props.store, pair)}</button></td>
     <td class="date-cell">{s().date(item.date)}</td>
     <td class="bank-cell"><TransferTitle pair={pair} /></td>
-    <td class="amount-cell transfer-amount">{s().number(Math.abs(pair.out.amount))}</td>
+    <td class={`amount-cell ${transferAmountClass(pair)}`}>{s().number(Math.abs(pair.out.amount))}</td>
     {categoryCell(item, () => s().pairDraft(pair).category, () => !!(pair.out.review || pair.in.review))}
   </tr>;
   return <>

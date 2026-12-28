@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { transferDescription, transferName } from './components/transfer-label';
+import { transferAmountClass, transferDescription, transferName } from './components/transfer-label';
 import type { FinanceStore } from './finance-store';
 import type { Key } from './locale';
 import type { Transaction } from './sheets';
@@ -17,5 +17,12 @@ describe('transfer lines', () => {
   it('reads as a sentence with both accounts and the amount', () => {
     expect(transferName(store, pair('Transferências'))).toBe('transferDescription, from One to Two, 10.00');
     expect(transferName(store, pair('Fatura'))).toBe('billPaymentDescription, from One to Two, 10.00');
+  });
+  it('names a bill payment within one bank once', () => {
+    expect(transferName(store, { out: side('One', 'Fatura'), in: side('One', 'Fatura') })).toBe('billPaymentDescription, One, 10.00');
+  });
+  it('colors bill amounts apart from transfer amounts', () => {
+    expect(transferAmountClass(pair('Fatura'))).toBe('transfer-amount is-bill');
+    expect(transferAmountClass(pair('Transferências'))).toBe('transfer-amount');
   });
 });

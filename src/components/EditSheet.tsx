@@ -9,6 +9,7 @@ import { TransactionDetails } from './TransactionDetails';
 import { TransferSides, type Side } from './TransferSides';
 import { TransferTitle } from './TransferTitle';
 import { pairKey } from '../transfers';
+import { transferAmountClass } from './transfer-label';
 
 /**
  * Shows one transaction's details and edits its category and group. A paired transfer shows both sides and one editor
@@ -75,7 +76,7 @@ export function EditSheet(props: { store: FinanceStore; id: string; onClose: (sa
     </>}</Show>}>{(current) => <>
       <div class="edit-summary" tabindex="-1" data-plz-initial="">
         <strong><TransferTitle pair={current()} /></strong>
-        <span class="amount-cell transfer-amount">{s().number(Math.abs(current().out.amount))}</span>
+        <span class={`amount-cell ${transferAmountClass(current())}`}>{s().number(Math.abs(current().out.amount))}</span>
       </div>
       <TransferSides store={props.store} pair={current()} onEdit={showSide} />
       <Show when={error()}><p class="sheet-error" role="alert">{error()}</p></Show>

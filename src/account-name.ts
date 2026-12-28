@@ -1,3 +1,4 @@
+import { isBillCategory } from './cards';
 import type { Transaction } from './sheets';
 import type { TransferPair } from './transfers';
 
@@ -10,8 +11,17 @@ export function accountName(row: Transaction): AccountName {
     : { name: row.account, color: row.color };
 }
 
-/** One side of a transfer. Within one bank the bank name says nothing, so the account label stands alone. */
+/**
+ * One side of a transfer. A card bill payment is named like any row, by bank. In other transfers within one bank the
+ * bank name says nothing, so the account label stands alone.
+ */
 export function sideName(pair: TransferPair, row: Transaction): AccountName {
-  if (pair.out.account !== pair.in.account) return accountName(row);
+  if (pair.out.account !== pair.in.account || isBillCategory(pair.out.category)) return accountName(row);
   return { name: row.accountLabel || row.account, color: row.accountColor || row.color };
+}
+
+/** The names a transfer line shows: the paying side first, or one name when a bill payment stays under it. */
+export function transferSides(pair: TransferPair): AccountName[] {
+  const out = sideName(pair, pair.out), other = sideName(pair, pair.in);
+  return isBillCategory(pair.out.category) && out.name === other.name ? [out] : [out, other];
 }

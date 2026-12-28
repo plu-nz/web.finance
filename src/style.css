@@ -153,7 +153,8 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .tx-details div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
 .tx-details dt { color: var(--quiet); }
 .tx-details dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
-.transfer-amount { color: var(--text); }
+.transfer-amount { color: var(--blue); }
+.transfer-amount.is-bill { color: var(--orange); }
 .tx-row-title.is-transfer, .tx-row-meta.is-transfer { white-space: normal; overflow-wrap: anywhere; }
 .transfer-side { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
 .transfer-side h3 { margin: 0; color: var(--text); font-size: 14px; }
