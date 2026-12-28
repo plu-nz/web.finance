@@ -98,8 +98,10 @@ table { width: 100%; min-width: 780px; border-collapse: collapse; white-space: n
 th { padding: 9px 7px; border-bottom: 1px solid var(--border); color: var(--quiet); font-size: 9px; font-weight: 650; letter-spacing: .65px; text-align: left; text-transform: uppercase; }
 td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); font-size: 10px; }
 .description-cell { min-width: 145px; }
-.description-cell strong,.description-cell small { display: block; overflow: hidden; max-width: 175px; text-overflow: ellipsis; }
-.description-cell strong { color: var(--text); font-weight: 600; }
+.description-cell small { display: block; overflow: hidden; max-width: 175px; text-overflow: ellipsis; }
+.tx-name { display: block; min-height: 24px; max-width: 175px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.tx-name:hover { color: var(--blue); text-decoration: underline; }
+.tx-name:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .description-cell small { margin-top: 3px; color: var(--quiet); font: 9px ui-monospace,monospace; }
 .date-cell { min-width: 83px; }
 .amount-cell { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -145,7 +147,12 @@ td { padding: 9px 7px; border-bottom: 1px solid #252525; color: var(--muted); fo
 .plz-sheet .plz-field__label { font-size: 13px; }
 .plz-sheet .table-input { width: 100%; padding: 0 12px; }
 .edit-summary { display: grid; gap: 2px; color: var(--muted); font-size: 13px; }
+.edit-summary:focus { outline: none; }
 .edit-summary strong { overflow-wrap: anywhere; color: var(--text); font-size: 16px; }
+.tx-details { display: grid; gap: 8px; margin: 0; font-size: 13px; }
+.tx-details div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+.tx-details dt { color: var(--quiet); }
+.tx-details dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .sheet-field { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
 .sheet-error { margin: 0; padding: 10px 12px; border: 1px solid #713f4d; color: var(--red); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

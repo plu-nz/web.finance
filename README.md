@@ -22,7 +22,7 @@ Google classifies `drive.file` as a non-sensitive, per-file scope. While the OAu
 - Planning tab: monthly budgets per category (`orcamentos`) with progress and a month-end projection, recurring charges and subscriptions detected in the history (price changes flagged), and installments plus open card bills (by `fatura_vencimento`) projected into the coming months.
 - Category and group edits appended to `ajustes` (raw values, so text is never interpreted as a formula), with the newest row taking effect.
 - Silent token renewal before expiry and after an HTTP 401, with a clear sign-in prompt only when that fails.
-- Below 650px the app is a four-tab phone layout (Overview, Transactions, Planning, Settings) with a compact header, a net balance hero, compact transaction rows grouped by day, a bottom sheet to edit a category and group, and a filter sheet with removable chips. Transactions load in batches of 50. Wider screens keep the single page with an editable table. Both have a text alternative for the monthly chart.
+- Below 650px the app is a four-tab phone layout (Overview, Transactions, Planning, Settings) with a compact header, a net balance hero, compact transaction rows grouped by day, a bottom sheet with a transaction's details and its category and group, and a filter sheet with removable chips. Transactions load in batches of 50. Wider screens keep the single page with an editable table, where a transaction's name opens the same details in a dialog. Both have a text alternative for the monthly chart.
 - English, Portuguese, and Spanish interface with the shared PLUNZ language preference.
 - Installable mobile-first PWA. Only static app assets are cached; spreadsheet responses are requested with `cache: no-store` and are not persisted.
 

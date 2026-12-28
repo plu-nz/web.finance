@@ -5,8 +5,9 @@ import { BankName } from './BankName';
 import { matchKey, ruleChoices } from '../rules';
 import { suggestFor } from '../review';
 import { CategoryOptions, GroupOptions } from './ClassifyFields';
+import { TransactionDetails } from './TransactionDetails';
 
-/** Edits one transaction's category and group. Drafts live in the store, so closing keeps them. */
+/** Shows one transaction's details and edits its category and group. Drafts live in the store, so closing keeps them. */
 export function EditSheet(props: { store: FinanceStore; id: string; onClose: () => void }) {
   const s = () => props.store;
   const row = () => s().transactions().find((item) => item.id === props.id);
@@ -17,18 +18,20 @@ export function EditSheet(props: { store: FinanceStore; id: string; onClose: () 
   createEffect(() => props.id, () => { setMakeRule(false); setRuleField(0); });
   const choices = () => { const current = row(); return current && s().rulesEnabled() ? ruleChoices(current) : []; };
   const suggestion = () => { const current = row(); return current ? suggestFor(s().transactions(), current) : null; };
-  return <Sheet open={props.id !== '' && row() !== undefined} title={s().t('editTransaction')} closeLabel={s().t('closeSheet')} onClose={props.onClose}
+  return <Sheet open={props.id !== '' && row() !== undefined} title={s().t('transactionDetails')} closeLabel={s().t('closeSheet')} onClose={props.onClose}
     footer={<Show when={row()}>{(current) => <>
       <Show when={s().drafts()[current().id]}><Button variant="ghost" class="sheet-secondary" onClick={() => s().discardDraft(current())}>{s().t('discard')}</Button></Show>
       <Button class="sheet-primary" disabled={s().savingId() === current().id} onClick={() => void s().save(current(), { rule: makeRule() ? choices()[ruleField()] : undefined }).then((saved) => { if (saved) props.onClose(); })}>{s().savingId() === current().id ? s().t('saving') : s().t('save')}</Button>
     </>}</Show>}>
     <Show when={row()}>{(current) => <>
-      <div class="edit-summary">
+      {/* Takes the initial focus, so the sheet opens at the top instead of scrolling to the first field. */}
+      <div class="edit-summary" tabindex="-1" data-plz-initial="">
         <strong>{current().description || '—'}</strong>
         <span>{s().date(current().date)} · <BankName name={current().account} color={current().color} />{current().accountLabel ? ` · ${current().accountLabel}` : ''}</span>
         <span class={`amount-cell ${current().amount >= 0 ? 'positive' : 'negative'}`}>{current().amount >= 0 ? '+' : '−'} {s().number(Math.abs(current().amount))}</span>
       </div>
       <Show when={s().sourceText(current())}>{(text) => <p class="why-line"><span>{s().t('sourceTitle')}</span>{text()}</p>}</Show>
+      <TransactionDetails store={props.store} row={current()} />
       <Show when={error()}><p class="sheet-error" role="alert">{error()}</p></Show>
       <label class="sheet-field"><span>{s().t('category')}</span>
         <select class="table-input" value={s().draftFor(current()).category} onChange={(event) => s().changeDraft(current(), 'category', event.currentTarget.value)}><CategoryOptions store={props.store} current={s().draftFor(current()).category} placeholder={s().t('chooseCategory')} /></select>

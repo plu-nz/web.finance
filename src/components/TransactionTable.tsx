@@ -6,11 +6,14 @@ import { ruleChoices } from '../rules';
 import { suggestFor } from '../review';
 import { LoadMore } from './LoadMore';
 import { CategoryOptions, GroupOptions } from './ClassifyFields';
+import { EditSheet } from './EditSheet';
+import { createEditOpener } from './edit-opener';
 
-/** Desktop layout: an editable table. */
+/** Desktop layout: an editable table. A transaction name opens the edit sheet with its details. */
 export function TransactionTable(props: { store: FinanceStore }) {
   const s = () => props.store;
   const t = (key: Parameters<FinanceStore['t']>[0]) => s().t(key);
+  const { editing, edit, closeEdit } = createEditOpener(s);
   return <>
   <div class="table-scroll">
     <table>
@@ -24,7 +27,7 @@ export function TransactionTable(props: { store: FinanceStore }) {
             const hint = () => suggestFor(s().transactions(), row);
             return <tr>
               <Show when={s().selecting()}><td class="select-cell"><input type="checkbox" aria-label={`${t('selectRow')}: ${row.description}`} checked={s().selected().has(row.id)} onChange={() => s().toggleSelected(row.id)} /></td></Show>
-              <td class="description-cell"><strong>{row.description || '—'}</strong><small>{row.id.slice(0, 10)}</small></td>
+              <td class="description-cell"><button type="button" class="tx-name" data-tx-id={row.id} aria-haspopup="dialog" aria-label={row.description ? undefined : `${t('transactionDetails')}: ${s().date(row.date)}, ${row.amount >= 0 ? '+' : '−'} ${s().number(Math.abs(row.amount))}`} onClick={() => edit(row.id)}>{row.description || '—'}</button><small>{row.id.slice(0, 10)}</small></td>
               <td class="date-cell">{s().date(row.date)}</td><td class="bank-cell"><BankName name={row.account} color={row.color} /><Show when={row.accountLabel}><small>{row.accountLabel}</small></Show></td>
               <td class={`amount-cell ${row.amount >= 0 ? 'positive' : 'negative'}`}>{row.amount >= 0 ? '+' : '−'} {s().number(Math.abs(row.amount))}</td>
               <td title={s().sourceText(row)}><select class="table-input category-select" aria-label={`${t('category')}: ${row.description}`} value={draft().category} onChange={(event) => s().changeDraft(row, 'category', event.currentTarget.value)}><CategoryOptions store={props.store} current={draft().category} placeholder={t('chooseCategory')} /></select>
@@ -40,5 +43,6 @@ export function TransactionTable(props: { store: FinanceStore }) {
     </table>
   </div>
   <LoadMore store={props.store} />
+  <EditSheet store={props.store} id={editing()} onClose={closeEdit} />
   </>;
 }

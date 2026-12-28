@@ -1,22 +1,15 @@
-import { For, Show, createSignal } from 'solid-js';
+import { For, Show } from 'solid-js';
 import type { FinanceStore } from '../finance-store';
 import { groupByDay } from '../transactions';
 import { EditSheet } from './EditSheet';
 import { BankName } from './BankName';
 import { LoadMore } from './LoadMore';
+import { createEditOpener } from './edit-opener';
 
 /** Phone layout: compact rows grouped by day. Tapping a row opens the edit sheet. */
 export function TransactionList(props: { store: FinanceStore }) {
   const s = () => props.store;
-  const [editing, setEditing] = createSignal('');
-  let opener = '';
-  function edit(id: string) { opener = id; s().dismissNotice(); setEditing(id); }
-  function closeEdit() {
-    setEditing('');
-    const id = opener;
-    // A saved row is rebuilt, so look it up again to give focus back to the row that opened the sheet.
-    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-tx-id="${CSS.escape(id)}"]`)?.focus());
-  }
+  const { editing, edit, closeEdit } = createEditOpener(s);
   return <Show when={s().visibleRows().length} fallback={<p class="empty-row">{s().connected() ? s().t('noRows') : s().t('noConnection')}</p>}>
     <For each={groupByDay(s().page().shown)}>{(day) => <section class="tx-day" aria-label={s().date(day.date)}>
       <h3>{s().day(day.date)}</h3>
